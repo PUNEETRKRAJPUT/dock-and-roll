@@ -20,10 +20,10 @@ five testers, at least one on Windows and one on an 8 GB laptop. Then Chapters 4
 |---|---|---|---|---|---|---|---|
 | P0-01 | Repo skeleton: pnpm workspace (`engine`, `ui`, `shared`), TypeScript base, lint, format, vitest, `scripts/dev/check.sh` | 1 | no | todo | specs/P0-01 | check/P0-01.sh | |
 | P0-02 | The yard: yard image, `docker/compose.game.yaml`, `start`, `stop`, `dnr`, preflight, port forwarder, TLS context, `scripts/check/lib/yard.sh` | 1 | **yes** | todo | specs/P0-02 | check/P0-02.sh | |
-| P0-03 | Fiction bible: company, cast, calendar, route map, railway-to-Docker words, Hinglish style guide | 1 | no | in progress | specs/P0-03 | check/P0-03.sh | |
+| P0-03 | Fiction bible: company, cast, calendar, route map, railway-to-Docker words, Hinglish style guide | 1 | no | done (check passes; names searched, not trademark-cleared) | specs/P0-03 | check/P0-03.sh | handoffs/P0-03 |
 | P0-04 | The company's code, version 0: `services/` in four languages plus the static site, no Dockerfiles | 1 | no | todo | specs/P0-04 | check/P0-04.sh | |
 | P0-05 | Design brief: `docs/design/EXPERIENCE.md`, the railway-platform visual language and every screen | 1 | no | todo | specs/P0-05 | check/P0-05.sh | |
-| P0-06 | Level file schema, loader, validator, example levels (`shared/`) | 2 | no | todo | to write | | |
+| P0-06 | Level file schema, loader, validator, example levels (`shared/`) | 2 | no | todo | specs/P0-06 | check/P0-06.sh | |
 | P0-07 | Engine skeleton: health, progress file, level loading, WebSocket, `dockerGateway` (TLS to the yard, allowlist, labels), event stream, world snapshot | 2 | **yes** | todo | to write | | |
 | P0-08 | Verifier engine 1: `state`, `flag`, `probe`, `event`, `file`, `quiz`, antipatterns, three verdicts | 3 | **yes** | todo | to write | | |
 | P0-09 | UI shell: route map, level view (seven beats), chat, verdict, live yard map | 3 | no | todo | to write | | |
