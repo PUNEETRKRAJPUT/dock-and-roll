@@ -1,0 +1,45 @@
+# fixture: a port template for a port the level did not ask for
+id: ch1-31-port-not-asked-for
+chapter: ch1
+title: "Fixture"
+mode: terminal
+needs:
+  images:
+    - "alpine:3.24"
+  memory_mb: 64
+chat:
+  channel: "#platform"
+  date: "18 November"
+  messages:
+    - at: "09:31"
+      from: vandana
+      text: "Pehle logs dekhte hain."
+    - at: "09:32"
+      from: saba
+      text: "Steps bhej rahi hoon."
+    - at: "09:33"
+      from: vandana
+      text: "Task card pe steps hain."
+brainstorm:
+  prompt: "What do you expect to find?"
+  options:
+    - { id: a, label: "The container has stopped.", is_reasonable: true }
+    - { id: b, label: "The container is gone.", is_reasonable: false }
+teach: "One fact, in English."
+docs: { url: "https://docs.docker.com/engine/", title: "Docker Engine" }
+task: "Do the one thing."
+hints:
+  - "The first hint."
+  - "The second hint."
+verify:
+  - type: probe
+    from: host
+    http:
+      url: "http://localhost:{{port.8080}}/health"   # expect: unknown template variable {{port.8080}}; needs.ports lists: none
+    checks:
+      - { status: 200, fail: "The health check did not answer 200." }
+ideal: "The reference answer."
+solutions:
+  right: solutions/ch1-31-port-not-asked-for/right.sh
+  wrong:
+    - solutions/ch1-31-port-not-asked-for/wrong.sh

@@ -1,0 +1,141 @@
+# EXAMPLE LEVEL (decision mode): one quiz with a right option, two wrong ones, and one that is
+# accepted but fires an antipattern ("works, but wrong"). Nothing runs in the yard. It shows the
+# format; it is not part of the game and has no solutions on disk.
+# Docker facts: docs/docker-docs-digest.md, section 5 (Docker Hub limits, access tokens).
+id: ch2-09-subah-subah-pull-band
+chapter: ch2
+title: "Subah subah pull band"
+mode: decision
+needs:
+  images: []
+  memory_mb: 0
+
+chat:
+  channel: "#platform"
+  date: "9 December"
+  messages:
+    - at: "09:12"
+      from: gurleen
+      text: "Koi aur bhi atka hai? Subah se meri koi image pull nahi ho rahi. Kal tak sab theek tha."
+    - at: "09:13"
+      from: saba
+      text: "Main bhi. Steps: 1) office WiFi pe raho 2) koi bhi image pull karo. Expected: image. Actual: limit wala error. Phone ke hotspot pe wahi pull chal jata hai."
+    - at: "09:14"
+      from: shashwat
+      text: "Hub down hai kya?? Main apna password yahin daal deta hoon. Sab mere account se login kar lo."
+    - at: "09:15"
+      from: vandana
+      text: "Shashwat, password chat mein nahi aayega. Aur Hub down nahi hai, Saba ka hotspot wala step yahi bata raha hai."
+    - at: "09:16"
+      from: pawan
+      text: "Raat 3 baje akela tha, sab pull hua. Subah 12 log aaye, ruk gaya."
+    - at: "09:18"
+      from: lalit
+      text: "Agar iska ilaaj paid plan hai, toh pehle yeh bataiye ki bina paise ke kya ho sakta hai. Sirf pooch raha hoon."
+    - at: "09:20"
+      from: vandana
+      text: "{{player.name}}, office ka WiFi bahar se ek hi address dikhta hai. Socho ki ginti kiski ho rahi hai."
+    - at: "09:21"
+      from: vandana
+      text: "Options task card pe hain. Ek chuno aur ek line mein wajah likho. 10 baje se pehle sabka pull chalna chahiye."
+
+exists: |
+  - Twelve laptops in one office, all on the same internet connection.
+  - Nobody on the team is signed in to Docker Hub.
+  - Nothing runs in this level. It is a decision.
+
+brainstorm:
+  prompt: "Each person pulled only a few images this morning. Why would pulls fail for the whole office at once?"
+  options:
+    - id: a
+      label: "Docker Hub counts pulls by where they come from, and the office looks like one place."
+      is_reasonable: true
+    - id: b
+      label: "Docker Hub is down."
+      is_reasonable: true
+    - id: c
+      label: "The images were removed from Docker Hub overnight."
+      is_reasonable: false
+    - id: d
+      label: "The laptops are out of disk space."
+      is_reasonable: false
+
+teach: |
+  Docker Hub limits how many images can be pulled, counted over 6 hours:
+
+  | Who is pulling | Pulls per 6 hours |
+  |---|---|
+  | Not signed in | 100, counted per IPv4 address (per /64 subnet on IPv6) |
+  | Signed in, Personal plan | 200 |
+  | Signed in, Pro, Team or Business plan | unlimited, subject to fair use |
+
+  The first row is the one that surprises a team. Pulls made without signing in are counted by the address they come from, not by person.
+
+  A worked example: five people share one address and none of them is signed in. Each pulls 30 images in a morning. That is 150 pulls from one address against a limit of 100, so the last pulls of the morning fail, for whoever happens to make them.
+
+  To sign in from a terminal you can paste a **personal access token** where the password is asked for, and you must when the account uses two-factor sign-in or SSO. You make the token in your Docker account. It has a description, an optional expiry date and its own permissions, and it is shown only once, when you create it.
+
+docs:
+  url: "https://docs.docker.com/docker-hub/usage/"
+  title: "Docker Hub usage and limits (Docker docs)"
+
+task: |
+  Pulls fail for the whole office every morning. Pick the fix you would propose in `#platform`, and write one line that says why.
+
+hints:
+  - "Read the first row of the table again. What exactly is counted when nobody is signed in?"
+  - "Saba's pull works on her phone's hotspot. What is different about the hotspot?"
+  - "A fix that puts a password in a chat is not a fix. Can each person sign in as themselves?"
+
+verify:
+  - type: quiz
+    id: hub_limit_fix
+    question: "What do you propose?"
+    options:
+      - id: a
+        label: "Everyone signs in to Docker Hub on their own laptop, with their own account and a personal access token."
+        correct: true
+      - id: b
+        label: "Shashwat posts his Docker Hub password in the chat and everyone signs in as him."
+        antipattern: shared_password
+      - id: c
+        label: "Wait. The count covers 6 hours, so pull in the afternoon."
+        fail: "Waiting does clear the count, until tomorrow morning. Twelve people behind one address will pass 100 pulls again. Pick a fix that changes what is being counted."
+      - id: d
+        label: "Buy a paid Docker plan for all twelve people today."
+        fail: "A paid plan does lift the limit, and Lalit will ask what you tried first. A signed-in Personal account already gets 200 pulls per 6 hours. Try that before spending."
+    reason:
+      min_chars: 20
+      fail: "Write one line that says why: what is counted when nobody is signed in, and what changes when each person signs in?"
+
+antipatterns:
+  - id: shared_password
+    title: "One password for the whole office"
+    message: "It would work this morning. But one account's 200 pulls now have to serve twelve people, and the password sits in a chat that everyone who ever joins the channel can scroll back to. Each person signs in as themselves, with a personal access token that has its own expiry and permissions."
+
+ideal: |
+  **Everyone signs in as themselves.**
+
+  Pulls made without signing in are counted by IP address: 100 per 6 hours for the whole office, because the office reaches Docker Hub from one address. A signed-in Personal account gets 200 per 6 hours. So the fix is one sign-in on each laptop.
+
+  How each person does it:
+
+  1. In Docker Home (app.docker.com): your avatar, then Account settings, then Personal access tokens, then Generate new token. Give it a description and leave the permission at its default, "Repo Public Read-only". Copy the token: it is shown once.
+  2. On the laptop:
+
+     ```console
+     $ docker login --username <YOUR_USERNAME>
+     Password: [paste your PAT here]
+     ```
+
+  Why not the others: a shared password gives twelve people one account's limit and one secret to leak. Waiting fixes today and not tomorrow. A paid plan may be right one day, but not before signing in has been tried.
+
+checklist: "I know what Docker Hub counts when I am not signed in, and I sign in with a token of my own, never a shared password."
+
+solutions:
+  right: solutions/ch2-09-subah-subah-pull-band/right.yaml
+  wrong:
+    - solutions/ch2-09-subah-subah-pull-band/wrong-wait.yaml
+    - solutions/ch2-09-subah-subah-pull-band/wrong-paid-plan.yaml
+  works_but_wrong:
+    shared_password: solutions/ch2-09-subah-subah-pull-band/works-but-wrong-shared-password.yaml

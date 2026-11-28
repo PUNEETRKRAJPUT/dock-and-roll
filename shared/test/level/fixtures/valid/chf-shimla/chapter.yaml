@@ -1,0 +1,7 @@
+# fixture: the finale's folder is chf-<slug> and its id is chf.
+id: chf
+title: "The festival special: capstone"
+station: "Shimla"
+premise: "Diwali se Chhath tak ka peak, is baar sach mein."
+levels:
+  - chf-01-review

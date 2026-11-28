@@ -1,0 +1,7 @@
+# fixture: a chapter whose one level names files that are, and are not, on disk.
+id: ch1
+title: "Coaches: containers"
+station: "Gonda Junction"
+premise: "Ek ek karke SeatPakki ke tukde apni machine pe chalane hain."
+levels:
+  - ch1-01-has-solutions

@@ -1,0 +1,373 @@
+# fixture: one valid level that uses every setup action, every verifier type and every operator.
+# It is not a real level: nothing here has been run against a yard. It pins the shape.
+id: ch7-01-every-verifier
+chapter: ch7
+title: "Every verifier, once"
+mode: oncall
+daemon: dev
+needs:
+  images: ["alpine:3.24", "nginx:stable-alpine", "postgres:18"]
+  memory_mb: 512
+  ports: [8080, 8081]
+
+chat:
+  channel: "#oncall"
+  date: "night of 14 April"
+  messages:
+    - { at: "23:10", from: pawan, text: "Stack utha, par `search-api` baar baar gir raha hai. Dekh raha hoon." }
+    - { at: "23:11", from: saba, text: "Steps: 1) stack chalao 2) search karo. Expected: list. Actual: 500." }
+    - { at: "23:11", from: vandana, text: "{{player.name}}, pehle logs dekho. Task card pe steps hain." }
+
+exists: "A stack that comes up and falls over."
+
+brainstorm:
+  prompt: "What do you check first?"
+  options:
+    - { id: logs, label: "The logs of the container that keeps dying.", is_reasonable: true }
+    - { id: restart, label: "Nothing. Restart it.", is_reasonable: false }
+
+teach: |
+  These are Docker's own templates, not the game's, and must pass through untouched:
+  `docker inspect --format '{{.State.Status}}' sp-web`, `{{json .Config}}`,
+  `{{range .Mounts}}{{.Name}}{{end}}`, `{{ .DriverStatus }}` and, in a workflow, `${{ github.ref }}`.
+  This one is the game's: port {{port.8080}}.
+
+docs:
+  url: "https://github.com/docker/compose/releases"
+  title: "Compose releases"
+
+task: "Name the cause, then fix it. Your page is at http://localhost:{{port.8080}}/."
+
+setup:
+  - pull: "postgres:18"
+  - plant: { key: token, kind: hex }
+  - plant: { key: booking, kind: booking_id }
+  - plant: { key: word, kind: word }
+  - network_create: { name: sp-backend, internal: true }
+  - volume_create: { name: sp-pgdata }
+  - write_file:
+      path: workspace/web/index.html
+      content: "<h1>{{plant.word}}</h1>\n"
+      mode: "0644"
+  - copy_to_workspace: { from: services/search-api, to: workspace/search-api }
+  - run:
+      name: sp-web
+      image: "nginx:stable-alpine"
+      memory: 64m
+      network: sp-backend
+      ports: ["127.0.0.1:8080:80", "8081:80/tcp"]
+      env: { BOOKING: "{{plant.booking}}", MODE: "test" }
+      labels: { "com.seatpakki.team": "platform" }
+      mounts:
+        - { type: volume, source: sp-pgdata, target: /data }
+        - { type: bind, source: workspace/web, target: /usr/share/nginx/html, readonly: true }
+        - { type: tmpfs, target: /tmp }
+      cmd: ["nginx", "-g", "daemon off;"]
+  - exec: { container: sp-web, cmd: ["sh", "-c", "echo {{plant.token}} > /data/token"] }
+  - compose_up: { file: workspace/compose.yaml, project: seatpakki }
+  - wait: { container: seatpakki-db-1, health: healthy, timeout_seconds: 60 }
+  - wait: { container: sp-web, log: "start worker", timeout_seconds: 20 }
+  - remove: ["container/sp-old", "volume/sp-old-data", "network/sp-old-net", "image/sp/old:1"]
+
+hints:
+  - "Read the last lines of the logs before anything else."
+  - "`docker inspect --format '{{.State.ExitCode}}' sp-web` prints one number."
+
+verify:
+  - type: quiz
+    id: cause
+    question: "What is the cause?"
+    options:
+      - { id: a, label: "The API looks for the database on localhost.", correct: true }
+      - { id: b, label: "Postgres is down.", fail: "Postgres is up: its container reports healthy." }
+      - { id: c, label: "Unknown. Restart everything until it works.", antipattern: restart_everything }
+    reason: { min_chars: 10, fail: "Say in one line what the log told you." }
+  - type: flag
+    id: token
+    prompt: "The token in /data/token"
+    answer: "{{plant.token}}"
+    fail: "That is not the token in /data/token."
+  - type: flag
+    id: exit_code
+    prompt: "Exit code of sp-web"
+    answer_from: { target: container/sp-web, path: State.ExitCode }
+    match: number
+    fail: "That is not the exit code of sp-web."
+  - type: state
+    target: container/sp-web
+    checks:
+      - { exists: true, fail: "There is no container named sp-web." }
+      - { path: HostConfig.Memory, equals: 67108864, fail: "The limit is not 64 MB." }
+      - { path: 'Config.Labels["com.seatpakki.team"]', one_of: [platform, backend], fail: "The team label is wrong." }
+      - { path: NetworkSettings.Ports, empty: false, fail: "No port is published." }
+      - { path: State.Status, not_equals: exited, fail: "It has exited." }
+      - { path: Config.Image, matches: "^nginx:", fail: "It is not an nginx image." }
+      - { path: Config.Env, contains: "MODE=test", fail: "MODE=test is not set." }
+      - { path: Config.Env, not_contains: "DEBUG=1", fail: "DEBUG=1 is still set." }
+      - { path: RestartCount, max: 0, fail: "It has restarted." }
+      - { path: HostConfig.Memory, min: 1, fail: "There is no limit at all." }
+      - { path: State.Health, exists: false, fail: "It has a health check and should not." }
+      - { path: "Mounts[0].Name", equals: sp-pgdata, fail: "The volume is not attached." }
+      - { path: Mounts, contains: { Name: sp-pgdata, Destination: /data }, fail: "The volume is not at /data." }
+      - { path: Mounts, not_contains: { Type: bind, RW: true }, fail: "A bind mount is writable." }
+      - { path: HostConfig.AutoRemove, equals: false, fail: "It was started with --rm." }
+      - { path: State.Error, equals: null, fail: "It reports an error." }
+  - type: state
+    target: network/seatpakki_default
+    checks:
+      - { path: Driver, equals: bridge, fail: "The network is not a bridge." }
+  - type: state
+    target: image/sp/search-api:1
+    checks:
+      - { exists: true, fail: "sp/search-api:1 has not been built." }
+  - type: state
+    target: volume/sp-pgdata
+    checks:
+      - { exists: true, fail: "The volume is gone." }
+  - type: probe
+    from: host
+    http:
+      url: "http://localhost:{{port.8080}}/health"
+      method: POST
+      headers: { "Content-Type": "application/json" }
+      body: '{"ping": true}'
+    timeout_ms: 2000
+    retry_for_seconds: 10
+    checks:
+      - { reachable: true, fail: "Nothing answers on the port." }
+      - { status: 200, fail: "It answers, but not with 200." }
+      - { body_contains: "ok", fail: "The body does not say ok." }
+      - { body_not_contains: "error", fail: "The body reports an error." }
+      - { body_matches: "\"version\":\\s*\"\\d", fail: "The body has no version." }
+      - { body_json: { path: status, equals: ok }, fail: "status is not ok." }
+  - type: probe
+    from: neighbour
+    tcp: "yard:5432"
+    checks:
+      - { reachable: false, fail: "The other laptop on the WiFi can reach your database." }
+  - type: probe
+    from: network/sp-backend
+    tcp: "sp-db:5432"
+    checks:
+      - { reachable: true, fail: "sp-db does not answer inside sp-backend." }
+  - type: probe
+    from: host
+    tcp: "localhost:{{port.8081}}"
+    checks:
+      - { reachable: true, fail: "The second port does not answer." }
+  - type: probe
+    from: container/sp-web
+    exec: { cmd: ["printenv", "MODE"] }
+    checks:
+      - { exit_code: 0, fail: "MODE is not set inside sp-web." }
+      - { stdout_contains: "test", fail: "MODE is not test." }
+      - { stdout_not_contains: "prod", fail: "MODE says prod." }
+      - { stdout_matches: "^test$", fail: "MODE has something extra in it." }
+  - type: drill
+    action: stop
+    target: container/sp-web
+    timing: { baseline: grace_period, max_ratio: 0.5, fail: "The stop took as long as a kill." }
+    then:
+      - type: state
+        target: container/sp-web
+        checks:
+          - { path: State.ExitCode, equals: 0, fail: "It did not exit cleanly." }
+  - type: drill
+    action: kill
+    target: container/sp-web
+    signal: SIGKILL
+    then:
+      - type: event
+        action: start
+        name: sp-web
+        since: check_start
+        within_seconds: 20
+        fail: "Nothing brought sp-web back after it was killed."
+  - type: drill
+    action: recreate
+    target: container/sp-web
+    then:
+      - type: probe
+        from: host
+        http: { url: "http://localhost:{{port.8080}}/bookings" }
+        checks:
+          - { body_contains: "{{plant.booking}}", fail: "The booking did not survive a recreate." }
+  - type: drill
+    action: cold_start
+    target: compose/seatpakki
+    runs: 3
+    then:
+      - type: state
+        target: container/seatpakki-search-api-1
+        checks:
+          - { path: RestartCount, equals: 0, fail: "search-api crashed during a cold start." }
+  - type: drill
+    action: squeeze_memory
+    target: container/sp-web
+    memory: 32m
+    then:
+      - type: state
+        target: container/sp-web
+        checks:
+          - { path: State.Running, equals: true, fail: "It did not survive with 32 MB." }
+  - type: drill
+    action: disconnect
+    target: container/sp-web
+    network: sp-backend
+    then:
+      - type: probe
+        from: container/sp-web
+        exec: { cmd: ["true"] }
+        checks:
+          - { exit_code: 0, fail: "sp-web died when its network was cut." }
+  - type: drill
+    start: { name: dnr-drill-restart, image: "sp/search-api:1", memory: 128m, ports: ["8081:3000"] }
+    action: restart
+    target: container/dnr-drill-restart
+    then:
+      - type: state
+        target: container/dnr-drill-restart
+        checks:
+          - { path: State.Running, equals: true, fail: "It did not come back from a restart." }
+  - type: image
+    image: "sp/search-api:1"
+    checks:
+      - { max_size_mb: 150, fail: "The image is over 150 MB." }
+      - { max_layers: 12, fail: "The image has too many layers." }
+      - { non_root: true, fail: "The image runs as root." }
+      - { healthcheck: true, fail: "The image has no health check." }
+      - { file_present: /app/package.json, fail: "package.json is missing." }
+      - { file_absent: /app/.env, fail: ".env is in the image." }
+      - { never_in_any_layer: ".git", fail: ".git is in a layer." }
+      - { history_contains: "npm ci", fail: "The history shows no npm ci." }
+      - { history_not_contains: "{{plant.token}}", fail: "The token is in the history." }
+      - { has_label: "org.opencontainers.image.version", fail: "The version label is missing." }
+  - type: build
+    context: workspace/search-api
+    dockerfile: Dockerfile
+    touch: src/server.js
+    checks:
+      - { builds: true, fail: "The build failed." }
+      - { cached_on_rebuild: "npm ci", fail: "The install ran again." }
+      - { rebuilt_on_rebuild: "COPY . .", fail: "The source was not copied again." }
+  - type: file
+    path: workspace/search-api/Dockerfile
+    as: dockerfile
+    checks:
+      - { exists: true, fail: "There is no Dockerfile." }
+      - { instruction: USER, present: true, fail: "No USER line." }
+      - { instruction: CMD, form: exec, stage: final, fail: "CMD is in shell form." }
+      - { instruction: FROM, count: 2, fail: "Not two stages." }
+      - { instruction: RUN, contains: "npm ci", fail: "No npm ci." }
+      - { instruction: FROM, matches: "^node:24-", stage: any, fail: "Not Node 24." }
+      - { not_matches: ":latest\\b", fail: "A latest tag is used." }
+  - type: file
+    path: workspace/compose.yaml
+    as: compose
+    checks:
+      - { path: services.search-api.depends_on.db.condition, equals: service_healthy, fail: "No health condition." }
+      - { path: 'services.db.ports', empty: true, fail: "The database publishes a port." }
+  - type: file
+    path: workspace/compose.yaml
+    as: yaml
+    checks:
+      - { path: version, exists: false, fail: "The obsolete version key is there." }
+  - type: file
+    path: workspace/search-api/.dockerignore
+    checks:
+      - { contains: "node_modules", fail: "node_modules is not ignored." }
+      - { not_contains: "src", fail: "The source is ignored." }
+      - { matches: "^\\.env$", fail: ".env is not ignored." }
+  - type: event
+    action: "health_status: healthy"
+    name: seatpakki-db-1
+    within_seconds: 30
+    fail: "The database never became healthy."
+  - type: event
+    kind: container
+    action: die
+    attrs: { exitCode: "137" }
+    expect: not_seen
+    since: level_start
+    fail: "A container was killed for memory."
+  - type: event
+    kind: image
+    action: pull
+    name: "nginx:stable-alpine"
+    fail: "The image was never pulled."
+  - type: traffic
+    from: host
+    http: { url: "http://localhost:{{port.8080}}/search?from=DEL&to=LKO" }
+    rate_per_second: 20
+    seconds: 15
+    during: { action: recreate, target: container/sp-web }
+    checks:
+      - { max_failed: 0, fail: "Requests failed during the redeploy." }
+      - { max_failed_ratio: 0.01, fail: "More than 1 in 100 requests failed." }
+
+antipatterns:
+  - id: restart_everything
+    title: "Restart until it works"
+    message: "It came back, and nobody knows why it went."
+  - id: runs_as_root
+    title: "Runs as root"
+    message: "It works, as root."
+    verify:
+      - type: image
+        image: "sp/search-api:1"
+        checks:
+          - { non_root: false }
+      - type: state
+        target: container/sp-web
+        checks:
+          - { path: Config.User, empty: true }
+      - type: probe
+        from: container/sp-web
+        exec: { cmd: ["id", "-u"] }
+        checks:
+          - { stdout_matches: "^0$" }
+      - type: file
+        path: workspace/search-api/Dockerfile
+        as: dockerfile
+        checks:
+          - { instruction: USER, present: false }
+      - type: build
+        context: workspace/search-api
+        checks:
+          - { builds: true }
+      - type: event
+        action: start
+        name: sp-web
+    proof:
+      type: drill
+      start: { name: dnr-proof-root, image: "sp/search-api:1", memory: 64m }
+      action: recreate
+      target: container/dnr-proof-root
+      then:
+        - type: probe
+          from: container/dnr-proof-root
+          exec: { cmd: ["id", "-u"] }
+          checks:
+            - { stdout_matches: "^0$" }
+
+show_me: request_path
+
+ideal: "Fix the address, then read `docker inspect --format '{{json .State}}' sp-web`."
+ideal_files:
+  - path: workspace/compose.yaml
+    content: |
+      services:
+        db:
+          image: postgres:18
+
+checklist: "I read the logs before I restart anything."
+impact: { metric: cold_start_failures, label: "crashes in three cold starts" }
+
+solutions:
+  right: solutions/ch7-01-every-verifier/right.sh
+  wrong:
+    - solutions/ch7-01-every-verifier/wrong-postgres.sh
+    - solutions/ch7-01-every-verifier/wrong-nothing.sh
+  works_but_wrong:
+    restart_everything: solutions/ch7-01-every-verifier/works-but-wrong-restart.sh
+    runs_as_root: solutions/ch7-01-every-verifier/works-but-wrong-root.sh

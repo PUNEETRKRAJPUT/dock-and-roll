@@ -1,0 +1,49 @@
+# The cast: who may speak in a chat thread. Copied from docs/fiction.md, section 3.
+# `id` is what a message writes in `from`. `name` is what the learner sees beside the message.
+# The learner is not here on purpose: the learner has no scripted lines.
+# A new person is added to docs/fiction.md first, by the orchestrator, and only then here.
+cast:
+  - id: vandana
+    name: "Vandana"
+    full_name: "Vandana Bisht"
+    role: "Senior platform engineer, the learner's mentor"
+  - id: shashwat
+    name: "Shashwat"
+    full_name: "Shashwat Mishra"
+    role: "CTO, co-founder"
+  - id: garima
+    name: "Garima"
+    full_name: "Garima Rai"
+    role: "CEO, co-founder"
+  - id: bhavna
+    name: "Bhavna"
+    full_name: "Bhavna Rathore"
+    role: "Backend engineer, owns fare-service"
+  - id: pawan
+    name: "Pawan"
+    full_name: "Pawan Dahiya"
+    role: "Backend engineer, night on-call, wrote payment-mock"
+  - id: gurleen
+    name: "Gurleen"
+    full_name: "Gurleen Sandhu"
+    role: "Frontend developer, owns web"
+  - id: saba
+    name: "Saba"
+    full_name: "Saba Ansari"
+    role: "QA engineer"
+  - id: anamika
+    name: "Anamika"
+    full_name: "Anamika Jha"
+    role: "Customer support lead"
+  - id: lalit
+    name: "Lalit"
+    full_name: "Lalit Thakur"
+    role: "Finance and operations"
+  - id: saxena_ji
+    name: "Saxena ji"
+    full_name: "Sarvesh Saxena"
+    role: "Operations manager, Jhumka Roadlines (partner contact)"
+  - id: tanuj
+    name: "Tanuj"
+    full_name: "Tanuj Sachdeva"
+    role: "The earlier intern, left five months ago"

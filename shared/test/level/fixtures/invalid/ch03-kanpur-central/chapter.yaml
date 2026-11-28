@@ -1,0 +1,7 @@
+# fixture: the id of another chapter
+id: ch4   # expect: id: "ch4" does not match its folder, which is chapter ch3
+title: "The workshop: Dockerfiles"
+station: "Tundla Junction"
+premise: "Yahan cheezein theek se banti hain."
+levels:
+  - ch3-01-fine   # expect: levels[0]: "ch3-01-fine" does not belong to chapter ch4

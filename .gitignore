@@ -175,3 +175,4 @@ vite.config.ts.timestamp-*
 # What the company's services write when someone runs them outside a container
 /services/search-api/data/
 /services/ticket-worker/tickets/
+.DS_Store

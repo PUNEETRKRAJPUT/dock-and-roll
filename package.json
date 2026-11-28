@@ -15,7 +15,8 @@
     "test": "pnpm -r run test",
     "lint": "eslint --max-warnings 0 .",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "levels:validate": "tsx shared/src/cli/validate-levels.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

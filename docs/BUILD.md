@@ -23,7 +23,7 @@ five testers, at least one on Windows and one on an 8 GB laptop. Then Chapters 4
 | P0-03 | Fiction bible: company, cast, calendar, route map, railway-to-Docker words, Hinglish style guide | 1 | no | done (check passes; names searched, not trademark-cleared) | specs/P0-03 | check/P0-03.sh | handoffs/P0-03 |
 | P0-04 | The company's code, version 0: `services/` in four languages plus the static site, no Dockerfiles | 1 | no | done (check run by the orchestrator: passes; Java never compiled, SQL never loaded, see D-03) | specs/P0-04 | check/P0-04.sh | handoffs/P0-04 |
 | P0-05 | Design brief: `docs/design/EXPERIENCE.md`, the railway-platform visual language and every screen | 1 | no | done (check passes; nothing has been rendered yet) | specs/P0-05 | check/P0-05.sh | handoffs/P0-05 |
-| P0-06 | Level file schema, loader, validator, example levels (`shared/`) | 2 | no | todo | specs/P0-06 | check/P0-06.sh | |
+| P0-06 | Level file schema, loader, validator, example levels (`shared/`) | 2 | no | done (check run by the orchestrator: PASS; the three example levels are validated as data, never played in a yard) | specs/P0-06 | check/P0-06.sh | handoffs/P0-06 |
 | P0-07 | Engine skeleton: health, progress file, level loading, WebSocket, `dockerGateway` (TLS to the yard, allowlist, labels), event stream, world snapshot | 2 | **yes** | todo | specs/P0-07 | check/P0-07.sh | |
 | P0-08 | Verifier engine 1: `state`, `flag`, `probe`, `event`, `file`, `quiz`, antipatterns, three verdicts | 3 | **yes** | todo | to write | | |
 | P0-09 | UI shell: route map, level view (seven beats), chat, verdict, live yard map | 3 | no | todo | to write | | |

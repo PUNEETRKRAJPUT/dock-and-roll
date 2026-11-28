@@ -1,0 +1,47 @@
+# fixture: a valid interview level. It has no brainstorm, no teach and no docs, and it plays on
+# the prod yard.
+id: ch7-02-interview
+chapter: ch7
+title: "Khaali file se poora stack"
+mode: interview
+daemon: prod
+needs:
+  images: ["postgres:18"]
+  memory_mb: 256
+chat:
+  channel: "#general"
+  date: "30 April"
+  messages:
+    - { at: "16:00", from: vandana, text: "Aaj koi hint nahi, sirf ghadi." }
+    - { at: "16:01", from: saba, text: "Main dekh rahi hoon. Steps likh lena." }
+    - { at: "16:02", from: vandana, text: "{{player.name}}, task card pe sab hai." }
+task: "Write `workspace/compose.yaml` from a blank file."
+hints:
+  - "Start with the database."
+  - "A health check comes before a condition."
+verify:
+  - type: file
+    path: workspace/compose.yaml
+    as: compose
+    checks:
+      - { path: services.db.image, equals: "postgres:18", fail: "The database is not postgres:18." }
+ideal: "The stack, in one file."
+interview:
+  minutes: 20
+  hint_cost: 2
+  questions:
+    - id: why_condition
+      question: "Why is depends_on alone not enough?"
+      options:
+        - { id: a, label: "It waits for running, not for ready.", correct: true }
+        - { id: b, label: "It is deprecated.", fail: "It is not deprecated. What does it wait for?" }
+    - id: what_else
+      question: "Mark every line that is true."
+      select: many
+      options:
+        - { id: a, label: "A health check has a test.", correct: true, missed: "A health check needs a test." }
+        - { id: b, label: "The short form waits for healthy.", fail: "The short form does not wait for healthy." }
+solutions:
+  right: solutions/ch7-02-interview/right
+  wrong:
+    - solutions/ch7-02-interview/wrong-no-health

@@ -1,0 +1,3 @@
+# fixture: a folder whose name starts with "_" is not read, so this broken file is never seen.
+id: not-a-chapter
+levels: "none"

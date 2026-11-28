@@ -1,0 +1,203 @@
+# EXAMPLE LEVEL (file mode): file, build and image verifiers, and an antipattern whose harm is
+# proved live by a drill. It shows the format; it is not part of the game and has no solutions
+# on disk. Docker facts: docs/docker-docs-digest.md, section 7 (cache) and section 6 (exec and
+# shell form, signals).
+id: ch4-01-ek-line-badli-poora-install
+chapter: ch4
+title: "Ek line badli, poora install dobara"
+mode: file
+needs:
+  images: ["node:24-alpine"]
+  memory_mb: 512
+
+chat:
+  channel: "#platform"
+  date: "3 January, kohra wali raat ke baad"
+  messages:
+    - at: "08:52"
+      from: pawan
+      text: "Raat ka note: kohra tha, `search-api` mein delay message ke 3 fix gaye. Har fix ek line ka tha, har build ne saari dependencies dobara install ki. Aaj phone 5 baar baja."
+    - at: "08:54"
+      from: saba
+      text: "Confirm. Steps: 1) `search-api` mein ek comment badlo 2) build chalao. Expected: kuch second mein build. Actual: poora install phir se, har baar."
+    - at: "08:55"
+      from: shashwat
+      text: "Server bada kar dete hain? Zyada CPU, jaldi install."
+    - at: "08:56"
+      from: lalit
+      text: "Bade server ka bill bhi bada aayega. Pehle yeh bataiye ki ek line ke liye poora install kyun hota hai."
+    - at: "08:58"
+      from: vandana
+      text: "Sahi sawaal hai. Build har step ka result yaad rakhta hai, jab tak us step se pehle kuch na badle."
+    - at: "08:59"
+      from: vandana
+      text: "{{player.name}}, apni Dockerfile mein dekho ki source kis line pe copy hota hai aur install kis line pe."
+    - at: "09:00"
+      from: bhavna
+      text: "Before aur after ka time likh lena. Impact log mein number ke bina koi nahi maanega."
+    - at: "09:01"
+      from: vandana
+      text: "Steps task card pe hain. Target: source ki ek line badle toh install dobara na chale."
+
+exists: |
+  - `workspace/search-api/`: the service. It is copied from the company's code if it was not there yet. If you played the Dockerfile chapter, your `Dockerfile` is already in it.
+  - The image `node:24-alpine`, already pulled.
+  - No image is built for you. You build `sp/search-api:2` yourself.
+
+brainstorm:
+  prompt: "Only one line of source changed. Why would the build install every dependency again?"
+  options:
+    - id: a
+      label: "The Dockerfile copies the source before it installs, and a changed step makes the steps after it run again."
+      is_reasonable: true
+    - id: b
+      label: "A build never keeps anything from the build before it."
+      is_reasonable: true
+    - id: c
+      label: "The base image is downloaded again on every build, and that resets everything."
+      is_reasonable: false
+    - id: d
+      label: "The server is too small to keep the last build."
+      is_reasonable: false
+
+teach: |
+  A build runs the Dockerfile one instruction at a time and keeps the result of each one. On the next build it reuses a result when it can, and the rule for "can" is strict:
+
+  - For `COPY` and `ADD`, the builder makes a checksum from the metadata of the files being copied. If that changed for any file, the step runs again. A file's modification time is not part of it.
+  - For other instructions, such as `RUN`, only the text of the command is compared.
+  - Once one step has to run again, every step after it runs again too.
+
+  So the order of the lines decides what a small change costs. Put what changes rarely and costs a lot first, and what changes often last. For dependencies that is three steps: copy the files that list them, install, then copy the rest.
+
+  A worked example for a Python service, which is not your service:
+
+  ```dockerfile
+  COPY requirements.txt ./
+  RUN pip install -r requirements.txt
+  COPY . .
+  ```
+
+  Editing a `.py` file changes only what the last line copies, so the install above it is reused. Editing `requirements.txt` changes the first line, and the install runs again, which is what you want.
+
+docs:
+  url: "https://docs.docker.com/build/cache/optimize/"
+  title: "Optimize cache usage in builds (Docker docs)"
+
+task: |
+  Make a one-line change to the source cheap to build.
+
+  Edit `workspace/search-api/Dockerfile`, or write it if you have none, so that:
+
+  1. it starts from `node:24-alpine` and the app lives in `/app`;
+  2. the dependencies are installed with `npm ci`, and that step is reused when only source files change;
+  3. the service starts with `node src/server.js`.
+
+  Build it as `sp/search-api:2`, then press Check. The game builds your Dockerfile, changes one line in `src/server.js`, builds again, and looks at which steps ran the second time.
+
+  Time a repeat build before you start and again when you are done. The two numbers go in the impact log.
+
+setup:
+  - copy_to_workspace: { from: services/search-api, to: workspace/search-api }
+
+hints:
+  - "A step is reused only if nothing before it changed. Which line of your Dockerfile changes every time you edit a source file?"
+  - "`npm ci` reads `package.json` and `package-lock.json`. It does not need the source."
+  - "Three steps, in this order: copy the two package files, run `npm ci`, copy everything else."
+
+verify:
+  - type: file
+    path: workspace/search-api/Dockerfile
+    as: dockerfile
+    checks:
+      - exists: true
+        fail: "There is no workspace/search-api/Dockerfile. Write one: this level builds it."
+      - instruction: FROM
+        matches: "^node:24-alpine"
+        fail: "The Dockerfile must start from node:24-alpine. The game has pulled that image for this level, and the service needs Node 24."
+      - instruction: RUN
+        contains: "npm ci"
+        fail: "No RUN line calls npm ci. Install the dependencies with npm ci, as the task says."
+  - type: build
+    context: workspace/search-api
+    touch: src/server.js
+    checks:
+      - builds: true
+        fail: "The build failed. Run docker build in workspace/search-api yourself and read the first error: it names the line."
+      - cached_on_rebuild: "npm ci"
+        fail: "The second build ran npm ci again although only src/server.js had changed. A step runs again when anything before it changed, and your Dockerfile copies the source before it installs. Copy package.json and package-lock.json, install, then copy the rest."
+  - type: image
+    image: "sp/search-api:2"
+    checks:
+      - file_present: /app/node_modules/fastify/package.json
+        fail: "sp/search-api:2 has no /app/node_modules/fastify. Either the image was not built after your last change, or the install did not run in /app. Build it again as sp/search-api:2."
+      - file_present: /app/src/server.js
+        fail: "sp/search-api:2 has no /app/src/server.js. Copy the source into /app, after the install step."
+
+antipatterns:
+  - id: shell_form_entrypoint
+    title: "ENTRYPOINT in shell form"
+    message: "The build is fast now and the service answers. But ENTRYPOINT is written in shell form, so it runs under /bin/sh -c, and that shell does not pass signals on. docker stop sends SIGTERM, the app never gets it, and when the grace period is over Docker kills the container. Watch the stop below, then write the start command as a JSON array: [\"node\", \"src/server.js\"]."
+    verify:
+      - type: file
+        path: workspace/search-api/Dockerfile
+        as: dockerfile
+        checks:
+          - { instruction: ENTRYPOINT, form: shell }
+    proof:
+      type: drill
+      start: { name: dnr-proof-stop, image: "sp/search-api:2", memory: 128m }
+      action: stop
+      target: container/dnr-proof-stop
+      timing: { baseline: grace_period, min_ratio: 0.8 }
+
+show_me: layer_cake
+
+ideal: |
+  ```dockerfile
+  FROM node:24-alpine
+  WORKDIR /app
+  COPY package.json package-lock.json ./
+  RUN npm ci
+  COPY . .
+  EXPOSE 3000
+  CMD ["node", "src/server.js"]
+  ```
+
+  Read it against the rule "a changed step makes every later step run again":
+
+  - `COPY package.json package-lock.json ./` changes only when a dependency changes.
+  - `RUN npm ci` comes right after it, so it is reused until that day.
+  - `COPY . .` is the step a source edit changes. Nothing slow comes after it.
+  - `EXPOSE 3000` publishes nothing. It tells whoever runs the image which port the service listens on.
+  - `CMD` is a JSON array, the exec form: no shell stands between Docker and `node`.
+
+  The `.dockerignore` beside it keeps `node_modules`, `.git` and `.env` out of the build context, so `COPY . .` cannot pick them up from your machine.
+
+ideal_files:
+  - path: workspace/search-api/Dockerfile
+    content: |
+      FROM node:24-alpine
+      WORKDIR /app
+      COPY package.json package-lock.json ./
+      RUN npm ci
+      COPY . .
+      EXPOSE 3000
+      CMD ["node", "src/server.js"]
+  - path: workspace/search-api/.dockerignore
+    content: |
+      node_modules
+      .git
+      .env
+
+checklist: "My Dockerfile installs dependencies before it copies the source, and I have timed the repeat build."
+
+impact:
+  metric: build_seconds
+  label: "search-api repeat build after a one-line change"
+
+solutions:
+  right: solutions/ch4-01-ek-line-badli-poora-install/right
+  wrong:
+    - solutions/ch4-01-ek-line-badli-poora-install/wrong-copy-everything-first
+  works_but_wrong:
+    shell_form_entrypoint: solutions/ch4-01-ek-line-badli-poora-install/works-but-wrong-shell-form

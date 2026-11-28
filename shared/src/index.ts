@@ -3,3 +3,5 @@
  * game owns ("dnr-*"), as opposed to what the learner makes ("sp-*"). See CLAUDE.md, Names.
  */
 export const GAME_ID = "dnr";
+
+export * from "./level/index.js";

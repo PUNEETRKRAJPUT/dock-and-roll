@@ -1,0 +1,8 @@
+# fixture: the wrong station, and a level that has no file
+id: ch2
+title: "Drawings: images and registries"
+station: "Lucknow"   # expect: station: "Lucknow" is not the station of ch2; docs/fiction.md says "Lucknow Charbagh"
+premise: "Images ko laptop se nikalna hai."
+levels:
+  - ch2-01-fine
+  - ch2-02-ghost   # expect: levels[1]: no file for "ch2-02-ghost"; expected 02-ghost.yaml in this folder

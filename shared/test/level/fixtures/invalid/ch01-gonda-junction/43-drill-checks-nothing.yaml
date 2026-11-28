@@ -1,0 +1,42 @@
+# fixture: a drill with nothing to check
+id: ch1-43-drill-checks-nothing
+chapter: ch1
+title: "Fixture"
+mode: terminal
+needs:
+  images:
+    - "alpine:3.24"
+  memory_mb: 64
+chat:
+  channel: "#platform"
+  date: "18 November"
+  messages:
+    - at: "09:31"
+      from: vandana
+      text: "Pehle logs dekhte hain."
+    - at: "09:32"
+      from: saba
+      text: "Steps bhej rahi hoon."
+    - at: "09:33"
+      from: vandana
+      text: "Task card pe steps hain."
+brainstorm:
+  prompt: "What do you expect to find?"
+  options:
+    - { id: a, label: "The container has stopped.", is_reasonable: true }
+    - { id: b, label: "The container is gone.", is_reasonable: false }
+teach: "One fact, in English."
+docs: { url: "https://docs.docker.com/engine/", title: "Docker Engine" }
+task: "Do the one thing."
+hints:
+  - "The first hint."
+  - "The second hint."
+verify:
+  - type: drill   # expect: verify[0]: checks nothing: add "timing" or "then"
+    action: restart
+    target: container/sp-night-batch
+ideal: "The reference answer."
+solutions:
+  right: solutions/ch1-43-drill-checks-nothing/right.sh
+  wrong:
+    - solutions/ch1-43-drill-checks-nothing/wrong.sh

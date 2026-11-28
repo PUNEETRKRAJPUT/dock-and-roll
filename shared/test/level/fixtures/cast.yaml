@@ -1,0 +1,5 @@
+# A small cast for the fixtures, so the tests do not depend on levels/cast.yaml.
+cast:
+  - { id: vandana, name: "Vandana", full_name: "Vandana Bisht", role: "Senior platform engineer" }
+  - { id: saba, name: "Saba", full_name: "Saba Ansari", role: "QA engineer" }
+  - { id: pawan, name: "Pawan", full_name: "Pawan Dahiya", role: "Backend engineer, night on-call" }

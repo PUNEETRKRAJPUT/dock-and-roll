@@ -1,0 +1,42 @@
+# fixture: teach with no docs link
+id: ch1-11-missing-docs   # expect: missing "docs": a level that teaches links one official page
+chapter: ch1
+title: "Fixture"
+mode: terminal
+needs:
+  images:
+    - "alpine:3.24"
+  memory_mb: 64
+chat:
+  channel: "#platform"
+  date: "18 November"
+  messages:
+    - at: "09:31"
+      from: vandana
+      text: "Pehle logs dekhte hain."
+    - at: "09:32"
+      from: saba
+      text: "Steps bhej rahi hoon."
+    - at: "09:33"
+      from: vandana
+      text: "Task card pe steps hain."
+brainstorm:
+  prompt: "What do you expect to find?"
+  options:
+    - { id: a, label: "The container has stopped.", is_reasonable: true }
+    - { id: b, label: "The container is gone.", is_reasonable: false }
+teach: "One fact, in English."
+task: "Do the one thing."
+hints:
+  - "The first hint."
+  - "The second hint."
+verify:
+  - type: state
+    target: container/sp-night-batch
+    checks:
+      - { path: State.Status, equals: exited, fail: "sp-night-batch has not exited yet." }
+ideal: "The reference answer."
+solutions:
+  right: solutions/ch1-11-missing-docs/right.sh
+  wrong:
+    - solutions/ch1-11-missing-docs/wrong.sh

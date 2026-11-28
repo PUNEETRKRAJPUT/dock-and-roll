@@ -1,0 +1,9 @@
+# An example chapter file. The id, the folder name (ch04-...) and the station must agree.
+id: ch4
+title: "Lighter and faster: lean images"
+station: "Tundla Junction"
+premise: >-
+  Bill Day aa gaya hai, aur kohra wali raaton mein poori team build ka intezaar karti hai.
+  Ab image ka size aur build ka time number hain, aur yeh number tumhe hilane hain.
+levels:
+  - ch4-01-ek-line-badli-poora-install

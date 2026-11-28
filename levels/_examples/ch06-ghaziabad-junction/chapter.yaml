@@ -1,0 +1,9 @@
+# An example chapter file. The id, the folder name (ch06-...) and the station must agree.
+id: ch6
+title: "The luggage van: storage"
+station: "Ghaziabad Junction"
+premise: >-
+  Kisi ne ek container hataya aur poore din ki test bookings uske saath chali gayi.
+  Holi aur Eid ke rush se pehle data ko pakka ghar chahiye, aur restore karke dikhana hai.
+levels:
+  - ch6-02-container-gaya-bookings-nahi

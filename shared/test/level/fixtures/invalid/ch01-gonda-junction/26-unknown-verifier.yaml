@@ -1,0 +1,41 @@
+# fixture: a verifier type that does not exist
+id: ch1-26-unknown-verifier
+chapter: ch1
+title: "Fixture"
+mode: terminal
+needs:
+  images:
+    - "alpine:3.24"
+  memory_mb: 64
+chat:
+  channel: "#platform"
+  date: "18 November"
+  messages:
+    - at: "09:31"
+      from: vandana
+      text: "Pehle logs dekhte hain."
+    - at: "09:32"
+      from: saba
+      text: "Steps bhej rahi hoon."
+    - at: "09:33"
+      from: vandana
+      text: "Task card pe steps hain."
+brainstorm:
+  prompt: "What do you expect to find?"
+  options:
+    - { id: a, label: "The container has stopped.", is_reasonable: true }
+    - { id: b, label: "The container is gone.", is_reasonable: false }
+teach: "One fact, in English."
+docs: { url: "https://docs.docker.com/engine/", title: "Docker Engine" }
+task: "Do the one thing."
+hints:
+  - "The first hint."
+  - "The second hint."
+verify:
+  - type: logs   # expect: verify[0].type: "logs" is not one of: state, flag, probe, drill, image, build, file, event, traffic, quiz
+    target: container/sp-night-batch
+ideal: "The reference answer."
+solutions:
+  right: solutions/ch1-26-unknown-verifier/right.sh
+  wrong:
+    - solutions/ch1-26-unknown-verifier/wrong.sh

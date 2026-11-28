@@ -1,0 +1,48 @@
+# fixture: lists every level file of this folder but one (12-not-listed.yaml)
+id: ch1
+title: "Coaches: containers"
+station: "Gonda Junction"
+premise: "Ek ek karke SeatPakki ke tukde apni machine pe chalane hain."
+levels:
+  - ch1-01-unknown-key
+  - ch1-02-latest-image
+  - ch1-03-bad-id
+  - ch1-04-unknown-cast
+  - ch1-05-missing-fail
+  - ch1-06-port-out-of-range
+  - ch1-07-bad-name-prefix
+  - ch1-08-unknown-template
+  - ch1-09-antipattern-without-solution
+  - ch1-10-absolute-drill-time
+  - ch1-11-missing-docs
+  - ch1-13-twin
+  - ch1-14-duplicate-id
+  - ch1-15-wrong-compose-project
+  - ch1-16-yaml-duplicate-key
+  - ch1-17-unquoted-template
+  - ch1-18-emoji
+  - ch1-19-devanagari
+  - ch1-20-chat-times
+  - ch1-21-learner-speaks
+  - ch1-22-too-few-messages
+  - ch1-23-year-in-date
+  - ch1-24-image-not-in-needs
+  - ch1-25-untagged-image
+  - ch1-26-unknown-verifier
+  - ch1-27-unknown-setup-action
+  - ch1-28-solution-outside
+  - ch1-29-write-outside-workspace
+  - ch1-30-plant-used-before
+  - ch1-31-port-not-asked-for
+  - ch1-32-quiz-no-right-option
+  - ch1-33-title-too-long
+  - ch1-34-fail-in-antipattern
+  - ch1-35-two-operators
+  - ch1-36-missing-teach
+  - ch1-37-interview-without-questions
+  - ch1-38-one-hint
+  - ch1-39-memory-too-small
+  - ch1-40-setup-over-budget
+  - ch1-41-docs-not-official
+  - ch1-42-template-in-long-text
+  - ch1-43-drill-checks-nothing

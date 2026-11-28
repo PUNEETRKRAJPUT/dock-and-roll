@@ -1,0 +1,52 @@
+# fixture: an antipattern with no works_but_wrong solution
+id: ch1-09-antipattern-without-solution
+chapter: ch1
+title: "Fixture"
+mode: terminal
+needs:
+  images:
+    - "alpine:3.24"
+  memory_mb: 64
+chat:
+  channel: "#platform"
+  date: "18 November"
+  messages:
+    - at: "09:31"
+      from: vandana
+      text: "Pehle logs dekhte hain."
+    - at: "09:32"
+      from: saba
+      text: "Steps bhej rahi hoon."
+    - at: "09:33"
+      from: vandana
+      text: "Task card pe steps hain."
+brainstorm:
+  prompt: "What do you expect to find?"
+  options:
+    - { id: a, label: "The container has stopped.", is_reasonable: true }
+    - { id: b, label: "The container is gone.", is_reasonable: false }
+teach: "One fact, in English."
+docs: { url: "https://docs.docker.com/engine/", title: "Docker Engine" }
+task: "Do the one thing."
+hints:
+  - "The first hint."
+  - "The second hint."
+verify:
+  - type: state
+    target: container/sp-night-batch
+    checks:
+      - { path: State.Status, equals: exited, fail: "sp-night-batch has not exited yet." }
+antipatterns:
+  - id: no_limit
+    title: "No memory limit"
+    message: "It runs, with no limit."
+    verify:
+      - type: state
+        target: container/sp-night-batch
+        checks:
+          - { path: HostConfig.Memory, equals: 0 }
+ideal: "The reference answer."
+solutions:   # expect: solutions.works_but_wrong: no solution for antipattern "no_limit"
+  right: solutions/ch1-09-antipattern-without-solution/right.sh
+  wrong:
+    - solutions/ch1-09-antipattern-without-solution/wrong.sh

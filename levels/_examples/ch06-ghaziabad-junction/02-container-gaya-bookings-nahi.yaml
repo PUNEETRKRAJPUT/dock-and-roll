@@ -1,0 +1,190 @@
+# EXAMPLE LEVEL (terminal mode): a flag from a planted value, state checks, and an antipattern
+# with no proof. It shows the format; it is not part of the game and has no solutions on disk.
+# Docker facts: docs/docker-docs-digest.md, section 8 (storage) and section 4 (limits).
+id: ch6-02-container-gaya-bookings-nahi
+chapter: ch6
+title: "Container gaya, bookings nahi"
+mode: terminal
+daemon: dev
+needs:
+  images: ["alpine:3.24"]
+  memory_mb: 128
+
+chat:
+  channel: "#platform"
+  date: "5 March, Holi rush se ek hafta pehle"
+  messages:
+    - at: "11:02"
+      from: saba
+      text: "Staging pe kal ki test bookings nahi dikh rahi. Steps: 1) `search-api` ka naya container chalao 2) bookings ki list kholo. Expected: kal ki list. Actual: khaali."
+    - at: "11:03"
+      from: shashwat
+      text: "Phir se?? Pichhli baar bhi container hatate hi sab gaya tha. Kaun dekh raha hai?"
+    - at: "11:04"
+      from: bhavna
+      text: "Is baar data container ke andar nahi tha. Kal maine bookings ek volume mein likhwayi thi, naam `sp-bookings`. Record ke liye."
+    - at: "11:05"
+      from: gurleen
+      text: "Toh list khaali kyun hai? Frontend ne kuch nahi chheda, pakka."
+    - at: "11:06"
+      from: vandana
+      text: "Kyunki naya container us volume ke bina chala hai. Container hat gaya, volume wahin ka wahin hai."
+    - at: "11:07"
+      from: vandana
+      text: "Volume parcel van jaisa hai, par ek jagah comparison toot jata hai. Van train ke saath jati hai, volume host pe hi rehta hai."
+    - at: "11:08"
+      from: saba
+      text: "Mujhe proof chahiye. Kal ki aakhri booking ka id bata do, main apni sheet se mila lungi."
+    - at: "11:10"
+      from: vandana
+      text: "{{player.name}}, pehle khud dekho ki data volume mein hai ya nahi. Steps task card pe hain. Volume ko mat hatana, sirf container badalna hai."
+
+exists: |
+  The same situation, set up on your machine:
+
+  - A volume named `sp-bookings`. Yesterday's container wrote `bookings.txt` into it, one booking on each line.
+  - `sp-search-api-old`, yesterday's container. It has stopped. It is the only container that ever had the volume attached.
+  - The image `alpine:3.24`. Today it stands in for the real service: the lesson is the volume, not the app.
+
+brainstorm:
+  prompt: "Yesterday's container is about to be removed. What happens to the bookings it wrote into the volume?"
+  options:
+    - id: a
+      label: "They go with it. Whatever a container wrote is removed when the container is removed."
+      is_reasonable: true
+    - id: b
+      label: "They stay. A volume is not part of the container that used it."
+      is_reasonable: true
+    - id: c
+      label: "They stay while the container is only stopped, and go when it is removed."
+      is_reasonable: true
+    - id: d
+      label: "They move into the image, so the next container starts with them."
+      is_reasonable: false
+
+teach: |
+  A container has a writable layer of its own, and the Docker docs are blunt about it: "Data written to the container layer doesn't persist when the container is destroyed."
+
+  A **volume** is storage you mount into a container at a path. It is not part of the container, and it persists after the container is removed. You attach it when you start the container, with `-v <volume>:<path>`.
+
+  The example in the docs:
+
+  ```console
+  $ docker run --rm -v /foo -v awesome:/bar busybox top
+  ```
+
+  This container has two volumes. `-v /foo` gives only a path, so that one is anonymous. `-v awesome:/bar` attaches the volume named `awesome` at `/bar`. When the container exits, `--rm` removes the container and the anonymous volume. `awesome` is kept.
+
+  What to remember:
+
+  - Volumes are never removed automatically. Removing a container leaves a named volume where it was.
+  - `-v` belongs to one `docker run`. A new container has the volume only if its own `docker run` attaches it.
+  - A volume that already holds files hides whatever the image had at that path.
+
+docs:
+  url: "https://docs.docker.com/engine/storage/volumes/"
+  title: "Volumes (Docker docs)"
+
+task: |
+  Prove that yesterday's bookings outlived yesterday's container, then hand them to a new one.
+
+  1. Remove the stopped container `sp-search-api-old`.
+  2. Read `bookings.txt` from the volume `sp-bookings`, and type the booking id on its **last line** into the box. Any container with the volume attached can read the file; it does not have to stay up.
+  3. Start a container named `sp-search-api` from `alpine:3.24`, with `sp-bookings` attached at `/data` and the command `sleep 3600` so that it stays up.
+
+  Do not remove the volume.
+
+setup:
+  - plant: { key: booking_a, kind: booking_id }
+  - plant: { key: booking_b, kind: booking_id }
+  - plant: { key: last_booking, kind: booking_id }
+  - volume_create: { name: sp-bookings }
+  - run:
+      name: sp-search-api-old
+      image: "alpine:3.24"
+      memory: 32m
+      mounts:
+        - { type: volume, source: sp-bookings, target: /data }
+      cmd:
+        - sh
+        - -c
+        - |
+          printf '%s\n' \
+            '{{plant.booking_a}} DEL-LKO-0610 CHAIR confirmed' \
+            '{{plant.booking_b}} DEL-BRL-2230 SLEEPER confirmed' \
+            '{{plant.last_booking}} LKO-GKP-0700 CHAIR confirmed' > /data/bookings.txt
+          echo "bookings written"
+  - wait: { container: sp-search-api-old, log: "bookings written", timeout_seconds: 30 }
+
+hints:
+  - "The volume goes on the `docker run` line: `-v sp-bookings:` and then a path inside the container."
+  - "For step 2, a container that runs one command and exits is enough. Add `--rm` so it cleans up after itself; `--rm` leaves a named volume alone."
+  - "`tail -n 1` and a file name prints the last line of that file."
+  - "Step 3 is one line with four parts: detached, a name, the volume at `/data`, and the image followed by `sleep 3600`."
+
+verify:
+  - type: flag
+    id: last_booking
+    prompt: "Booking id on the last line of bookings.txt"
+    answer: "{{plant.last_booking}}"
+    match: ignore_case
+    fail: "That is not the last booking in the volume sp-bookings. Read /data/bookings.txt through a container that has the volume attached, and copy the id at the start of the last line."
+  - type: state
+    target: container/sp-search-api-old
+    checks:
+      - exists: false
+        fail: "sp-search-api-old is still there. Remove it: the point of this level is that the volume outlives it."
+  - type: state
+    target: volume/sp-bookings
+    checks:
+      - exists: true
+        fail: "The volume sp-bookings is gone, and yesterday's bookings went with it. Docker never removes a named volume by itself, so a command of yours did. Restart the level to get it back."
+  - type: state
+    target: container/sp-search-api
+    checks:
+      - exists: true
+        fail: "There is no container named sp-search-api. Start one, and give it that exact name with --name."
+      - path: State.Running
+        equals: true
+        fail: "sp-search-api exists but is not running. Its command has to keep it alive; sleep 3600 does."
+      - path: Mounts
+        contains: { Name: sp-bookings }
+        fail: "sp-search-api does not have the volume sp-bookings attached. A container has a volume only if its own docker run names it with -v."
+      - path: Mounts
+        contains: { Name: sp-bookings, Destination: /data }
+        fail: "sp-bookings is attached to sp-search-api, but not at /data. Attach it as -v sp-bookings:/data."
+
+antipatterns:
+  - id: no_memory_limit
+    title: "No memory limit"
+    message: "The bookings are safe, and sp-search-api has them. But it runs with no memory limit: by default a container has none. If the machine runs out of memory the kernel starts killing processes, and it may pick Docker itself. Start it again with --memory, for example --memory 64m."
+    verify:
+      - type: state
+        target: container/sp-search-api
+        checks:
+          - { path: HostConfig.Memory, equals: 0 }
+
+show_me: yard_map
+
+ideal: |
+  ```console
+  $ docker rm sp-search-api-old
+  $ docker run --rm -v sp-bookings:/data alpine:3.24 tail -n 1 /data/bookings.txt
+  $ docker run -d --name sp-search-api --memory 64m -v sp-bookings:/data alpine:3.24 sleep 3600
+  ```
+
+  Line 1 removes yesterday's container. The volume is not touched: volumes are never removed automatically.
+
+  Line 2 starts a throwaway container with the volume at `/data`, prints the last line of the file and exits. `--rm` removes that container and any anonymous volume it had. A named volume stays.
+
+  Line 3 is the new container: detached (`-d`), named, with a memory limit, and with the same volume at the same path. The bookings were never inside the old container, so nothing had to be copied out of it.
+
+checklist: "I attach a volume to every container whose data must outlive it, and I have seen that data survive a remove."
+
+solutions:
+  right: solutions/ch6-02-container-gaya-bookings-nahi/right.sh
+  wrong:
+    - solutions/ch6-02-container-gaya-bookings-nahi/wrong-no-volume.sh
+    - solutions/ch6-02-container-gaya-bookings-nahi/wrong-volume-removed.sh
+  works_but_wrong:
+    no_memory_limit: solutions/ch6-02-container-gaya-bookings-nahi/works-but-wrong-no-memory-limit.sh

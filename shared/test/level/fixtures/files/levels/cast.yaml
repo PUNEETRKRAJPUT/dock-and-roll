@@ -1,0 +1,3 @@
+# fixture: the cast file marks the levels folder; the game folder is its parent's parent.
+cast:
+  - { id: vandana, name: "Vandana", full_name: "Vandana Bisht", role: "Senior platform engineer" }

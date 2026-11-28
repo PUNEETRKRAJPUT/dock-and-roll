@@ -1,0 +1,38 @@
+# fixture: a valid review level: a quiz where every right option must be marked.
+id: chf-01-review
+chapter: chf
+title: "Ek pull request, kai galtiyan"
+mode: review
+needs: { images: [], memory_mb: 0 }
+chat:
+  channel: "#platform"
+  date: "28 October"
+  messages:
+    - { at: "11:00", from: vandana, text: "Ek pull request aaya hai. Merge se pehle dhyan se padho." }
+    - { at: "11:01", from: saba, text: "Maine 3 cheezein dekhi hain. Dekhte hain kitni milti hain." }
+    - { at: "11:02", from: vandana, text: "List task card pe hai." }
+brainstorm:
+  prompt: "Where do you look first in a Dockerfile review?"
+  options:
+    - { id: a, label: "The base image and the user.", is_reasonable: true }
+    - { id: b, label: "The comments.", is_reasonable: false }
+teach: "A review reads what will run, not what was meant."
+docs: { url: "https://docs.docker.com/build/building/best-practices/", title: "Building best practices" }
+task: "Mark every line of the diff that is a mistake."
+hints:
+  - "Read the FROM line."
+  - "Read what the container starts as."
+verify:
+  - type: quiz
+    id: mistakes
+    question: "Which lines are mistakes?"
+    select: many
+    options:
+      - { id: l1, label: "FROM node:latest", correct: true, missed: "Line 1 uses a tag that moves." }
+      - { id: l4, label: "COPY . . before the install", correct: true, missed: "Line 4 breaks the cache." }
+      - { id: l7, label: "EXPOSE 3000", fail: "EXPOSE is documentation; it is not a mistake." }
+ideal: "Lines 1 and 4."
+solutions:
+  right: solutions/chf-01-review/right.yaml
+  wrong:
+    - solutions/chf-01-review/wrong-all.yaml

@@ -1,0 +1,38 @@
+# fixture: valid as a file. Its right solution and its first source are on disk beside this
+# folder; its wrong solution and its second source are not.
+id: ch1-01-has-solutions
+chapter: ch1
+title: "Fixture"
+mode: terminal
+needs: { images: [], memory_mb: 0 }
+chat:
+  channel: "#platform"
+  date: "18 November"
+  messages:
+    - { at: "09:31", from: vandana, text: "Pehle logs dekhte hain." }
+    - { at: "09:32", from: vandana, text: "Phir decide karte hain." }
+    - { at: "09:33", from: vandana, text: "Task card pe steps hain." }
+brainstorm:
+  prompt: "What do you expect to find?"
+  options:
+    - { id: a, label: "The container has stopped.", is_reasonable: true }
+    - { id: b, label: "The container is gone.", is_reasonable: false }
+teach: "One fact, in English."
+docs: { url: "https://docs.docker.com/engine/", title: "Docker Engine" }
+task: "Do the one thing."
+setup:
+  - copy_to_workspace: { from: services/search-api, to: workspace/search-api }
+  - copy_to_workspace: { from: services/ghost, to: workspace/ghost }   # expect: setup[1].copy_to_workspace.from: "services/ghost" does not exist
+hints:
+  - "The first hint."
+  - "The second hint."
+verify:
+  - type: state
+    target: container/sp-night-batch
+    checks:
+      - { path: State.Status, equals: exited, fail: "sp-night-batch has not exited yet." }
+ideal: "The reference answer."
+solutions:
+  right: solutions/ch1-01-has-solutions/right.sh
+  wrong:
+    - solutions/ch1-01-has-solutions/wrong.sh   # expect: solutions.wrong[0]: "solutions/ch1-01-has-solutions/wrong.sh" does not exist

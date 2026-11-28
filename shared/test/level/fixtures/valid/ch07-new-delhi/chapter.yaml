@@ -1,0 +1,9 @@
+# fixture: a valid chapter. The interview is listed first on purpose: play order is this list,
+# not the order of the file names.
+id: ch7
+title: "Rake composition: Compose"
+station: "New Delhi"
+premise: "Saaton tukde pehli baar ek saath uthenge, ek rake ki tarah."
+levels:
+  - ch7-02-interview
+  - ch7-01-every-verifier

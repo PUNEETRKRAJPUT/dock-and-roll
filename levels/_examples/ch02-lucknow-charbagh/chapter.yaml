@@ -1,0 +1,9 @@
+# An example chapter file. The id, the folder name (ch02-...) and the station must agree.
+id: ch2
+title: "Drawings: images and registries"
+station: "Lucknow Charbagh"
+premise: >-
+  Company ki aadhi images sirf Shashwat ke laptop pe hain. Unhe aisi jagah le jana hai
+  jahan poori team pahunch sake. Raste mein Tanuj ki 1.4 GB wali image bhi milegi.
+levels:
+  - ch2-09-subah-subah-pull-band

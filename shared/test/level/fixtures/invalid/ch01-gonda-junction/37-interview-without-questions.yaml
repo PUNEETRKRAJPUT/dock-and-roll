@@ -1,0 +1,36 @@
+# fixture: an interview level with no interview block
+id: ch1-37-interview-without-questions   # expect: missing "interview": an interview level sets minutes, hint_cost and questions
+chapter: ch1
+title: "Fixture"
+mode: interview
+needs:
+  images:
+    - "alpine:3.24"
+  memory_mb: 64
+chat:
+  channel: "#platform"
+  date: "18 November"
+  messages:
+    - at: "09:31"
+      from: vandana
+      text: "Pehle logs dekhte hain."
+    - at: "09:32"
+      from: saba
+      text: "Steps bhej rahi hoon."
+    - at: "09:33"
+      from: vandana
+      text: "Task card pe steps hain."
+task: "Do the one thing."
+hints:
+  - "The first hint."
+  - "The second hint."
+verify:
+  - type: state
+    target: container/sp-night-batch
+    checks:
+      - { path: State.Status, equals: exited, fail: "sp-night-batch has not exited yet." }
+ideal: "The reference answer."
+solutions:
+  right: solutions/ch1-37-interview-without-questions/right.sh
+  wrong:
+    - solutions/ch1-37-interview-without-questions/wrong.sh
