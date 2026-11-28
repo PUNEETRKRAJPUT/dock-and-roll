@@ -1,0 +1,27 @@
+packages:
+  - shared
+  - engine
+  - ui
+
+# One version for anything more than one package uses. In a package.json write "catalog:".
+catalog:
+  "@types/node": ^24.19.4
+  tsx: ^4.23.15
+  typescript: ~6.0.3
+  vite: ^8.3.8
+  vitest: ^5.1.2
+  yaml: ^2.9.1
+  zod: ^4.6.7
+
+# Never resolve to a version published in the last three days (the value is in minutes).
+# It only matters when the lockfile changes; a frozen install is not affected.
+minimumReleaseAge: 4320
+
+# No dependency runs an install script. These four have one, and the build, the tests and tsx
+# all pass without it. cpu-features and ssh2 would compile native code with node-gyp; they come
+# with dockerode's SSH transport, which the game does not use (the yard is reached over TLS).
+ignoredBuiltDependencies:
+  - cpu-features
+  - esbuild
+  - protobufjs
+  - ssh2

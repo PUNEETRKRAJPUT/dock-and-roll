@@ -1,0 +1,23 @@
+# Build output and what the package manager writes
+node_modules/
+dist/
+pnpm-lock.yaml
+
+# Not part of the workspace: the learner's files, their progress, the fictional company's code,
+# level data, reference solutions, documents, and what the start scripts own
+/workspace/
+/save/
+/services/
+/levels/
+/solutions/
+/docs/
+/docker/
+/.dnr/
+
+# Prose is wrapped by hand
+*.md
+
+# Test fixtures are data: tests assert on their exact text and line numbers
+**/fixtures/
+**/test/**/*.yaml
+**/test/**/*.yml

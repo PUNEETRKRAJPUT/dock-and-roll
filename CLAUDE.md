@@ -59,6 +59,10 @@ not go into learner-facing text. Section 18 of the digest lists what is known to
 4. Do **not** edit `docs/BUILD.md` status columns and do **not** commit. The orchestrating session
    runs your check, reads your handoff, commits, and flips the board.
 
+Two things that bite if forgotten: run `pnpm format` before you hand off (P0-01's check covers the
+whole tree, so one unformatted file of yours turns it red); and only one task per wave may change
+`pnpm-lock.yaml`, so add a dependency only if your spec names it, and say so in your handoff.
+
 ## Models
 Fable for the orchestrator and for every subagent and workflow agent (Puneet's instruction for this
 project, 2026-11-28). This overrides the Sonnet default in his global settings.

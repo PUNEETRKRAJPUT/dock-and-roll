@@ -1,0 +1,8 @@
+# Bash scripts and container files must keep LF endings, or a clone made on Windows outside WSL
+# checks them out with CRLF and neither bash nor Docker will run them.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.woff2 binary
+*.gz binary
+*.pdf binary

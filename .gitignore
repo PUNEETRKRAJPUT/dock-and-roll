@@ -141,3 +141,34 @@ dist
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 .vite/
+
+# ---- Dock and Roll (P0-01) ----
+# node_modules/ and *.tsbuildinfo are already ignored above.
+# Rules below start with a slash: a bare name would also hide a source folder of that name.
+/shared/dist/
+/engine/dist/
+/ui/dist/
+/save/
+/.dnr/
+/workspace/*
+!/workspace/.gitkeep
+
+# The Node template above ignores bare names (logs, out, dist, coverage, *.log, .env, *.tgz)
+# wherever they appear. Inside a source or test folder those are source: never ignored.
+!/shared/src/**
+!/shared/test/**
+!/engine/src/**
+!/engine/test/**
+!/ui/src/**
+!/ui/test/**
+
+# ---- Dock and Roll (orchestrator, after P0-01) ----
+# The company's code, the levels and the reference solutions are content. A fixture there may be
+# called .env, app.log or dist on purpose (a leaked .env is a lesson), so the template's bare-name
+# rules must not hide anything in them. Only what a local build leaves behind is ignored.
+!/services/**
+!/levels/**
+!/solutions/**
+/services/**/node_modules/
+/services/web/dist/
+/solutions/**/node_modules/

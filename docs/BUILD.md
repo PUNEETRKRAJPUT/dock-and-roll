@@ -18,7 +18,7 @@ five testers, at least one on Windows and one on an 8 GB laptop. Then Chapters 4
 
 | id | task | wave | runs Docker | status | spec | check | handoff |
 |---|---|---|---|---|---|---|---|
-| P0-01 | Repo skeleton: pnpm workspace (`engine`, `ui`, `shared`), TypeScript base, lint, format, vitest, `scripts/dev/check.sh` | 1 | no | todo | specs/P0-01 | check/P0-01.sh | |
+| P0-01 | Repo skeleton: pnpm workspace (`engine`, `ui`, `shared`), TypeScript base, lint, format, vitest, `scripts/dev/check.sh` | 1 | no | done (check run by the orchestrator: PASS; not yet run on Linux or WSL) | specs/P0-01 | check/P0-01.sh | handoffs/P0-01 |
 | P0-02 | The yard: yard image, `docker/compose.game.yaml`, `start`, `stop`, `dnr`, preflight, port forwarder, TLS context, `scripts/check/lib/yard.sh` | 1 | **yes** | todo | specs/P0-02 | check/P0-02.sh | |
 | P0-03 | Fiction bible: company, cast, calendar, route map, railway-to-Docker words, Hinglish style guide | 1 | no | done (check passes; names searched, not trademark-cleared) | specs/P0-03 | check/P0-03.sh | handoffs/P0-03 |
 | P0-04 | The company's code, version 0: `services/` in four languages plus the static site, no Dockerfiles | 1 | no | todo | specs/P0-04 | check/P0-04.sh | |

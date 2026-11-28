@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    "target": "ES2024",
+    "lib": ["ES2024"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    // "@dnr/shared" resolves to its TypeScript source while type-checking, so no package has to
+    // be built first. The build configs (tsconfig.build.json) clear this and read dist instead.
+    "customConditions": ["dnr-source"]
+  }
+}
