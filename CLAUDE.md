@@ -1,0 +1,77 @@
+# Dock and Roll: conventions for every agent and session
+
+Read in this order before doing anything: `docs/BUILD.md` (the task board), `.claude-session-cache.md`
+(where the last session stopped), then the spec for your task in `docs/specs/`. `docs/PLAN.md` is the
+full design; read the sections your spec points to, not the whole thing.
+
+## What this is
+A local, story-driven game that teaches Docker from zero to production expert, for Indian backend
+interns. The learner types real `docker` commands in their own terminal; a browser page tells the
+story, sets tasks and judges the result. Fictional train and bus ticket startup. Nothing hosted.
+No AI, LLM or agent content anywhere in the game.
+
+## Hard constraints
+- **Platforms: macOS (Apple Silicon and Intel), Linux (x86_64 and arm64), Windows inside WSL 2.**
+  Never hard-code an image platform; every image the game uses must exist for `linux/amd64` and
+  `linux/arm64`. Scripts are `#!/usr/bin/env bash`, must run under bash 3.2 (macOS) and bash 5
+  (Linux, WSL): no associative arrays, no `mapfile`, no GNU-only flags, and no `sed -i` (BSD and GNU
+  disagree; write to a temp file and move it).
+- **Yards.** Everything the learner does with Docker happens in a yard: a Docker daemon inside a
+  `docker:dind` container (PLAN section 2). The host's own daemon is touched only by `./start` and
+  `./stop`, always with `-p dnr`. The engine has no host socket.
+- **One door to Docker.** In the engine, only `dockerGateway` calls a Docker API or CLI. It refuses a
+  destructive call on anything that is not named `sp-*`, not in Compose project `seatpakki`, and not
+  labelled `com.dockandroll.managed=true`. The engine never prunes.
+- **Tests never share.** A check or test that needs Docker makes its own throwaway yard with
+  `scripts/check/lib/yard.sh` (named `dnrtest-<id>`) and removes it by exact name. Never the game's
+  project `dnr`, never a bare `docker compose`, never a prune, never a `docker rm` by pattern. Puneet's
+  Redis Quest game runs on this Mac: nothing named `redis-quest-*` may be stopped, removed or used.
+- **Laptop budget.** This Mac has 16 GB, Docker has 7.7 GiB and about 20 GB of disk is free. **Only
+  one agent at a time runs Docker**, and your spec says whether you are that agent. Every container
+  you start has a memory limit. Build sequentially. Do not pull an image over 500 MB unless your spec
+  names it. Remove what you started; leave images your spec says later tasks need.
+- **Ports on the host, all bound to 127.0.0.1:** 4100 game, 23760 dev-yard API, 8080-8099 the
+  learner's published ports. Tests use 24100 and up. Never 3000, 5000, 5432, 6379, 7000, 8001.
+- **Stack:** Node 24, TypeScript strict, pnpm workspace (`engine/`, `ui/`, `shared/`), Fastify, `ws`,
+  `dockerode`, `zod`, `yaml`, React with Vite, vitest. The learner needs only Docker, Git and bash on
+  the host: never require Node, Python or anything else there.
+- **Names:** learner containers, networks and volumes are `sp-*`; learner images are `sp/<name>:<tag>`;
+  the learner's Compose project is `seatpakki`; game-owned objects are `dnr-*` and carry
+  `com.dockandroll.managed=true`.
+- **Language:** chat and story text in Hinglish, following `docs/fiction.md`. Teach, task, hints,
+  feedback and the ideal answer in plain English. Commands and technical terms are never translated.
+  No emoji in learner-facing text.
+- **Secrets:** none. Passwords and tokens in levels are fixtures and say so.
+
+## Facts
+Never invent a Docker fact. A fact is allowed if it is in `docs/docker-docs-digest.md`, or on an
+official docs page (put the URL in your handoff), or you ran it yourself in a yard (paste the command
+and its output in your handoff). Anything else is written as "not verified" in the handoff and does
+not go into learner-facing text. Section 18 of the digest lists what is known to be unverified.
+
+## How work happens (one task = one spec = one check = one handoff = one commit)
+1. Your task has a spec at `docs/specs/<id>-<slug>.md`. It lists the files you own. Do not touch files
+   outside that list; if you must, stop and say so in your handoff instead.
+2. Build it. Make `scripts/check/<id>.sh` pass (`chmod +x`, exit 0 on success, print what it
+   verified). Run it yourself before you hand off, and paste the output in the handoff.
+3. Write `docs/handoffs/<id>.md`: what you did, what you verified (commands and results), what you
+   did not do, what surprised you, what the next agent must know. Always, even on a clean finish.
+4. Do **not** edit `docs/BUILD.md` status columns and do **not** commit. The orchestrating session
+   runs your check, reads your handoff, commits, and flips the board.
+
+## Models
+Fable for the orchestrator and for every subagent and workflow agent (Puneet's instruction for this
+project, 2026-11-28). This overrides the Sonnet default in his global settings.
+
+## Commits (orchestrator only)
+One commit per task on `main`. Message: `<task id>: <what>` in the imperative, body if useful, ending:
+`Co-Authored-By: puneets-hermes-agent <puneets-hermes-agent@users.noreply.github.com>`
+
+Before the first commit of a session, `git config user.email` must print a `users.noreply.github.com`
+address (repo-local; the Mac's global identity is his work account and must not appear here). The
+`gh` login on this Mac cannot write to his personal repositories; push over SSH:
+`git push git@github-personal:PUNEETRKRAJPUT/dock-and-roll.git main`, and only when he asks.
+
+## Style
+TypeScript strict. No default exports except where a framework requires one. Small modules. Comments
+say why, not what. Learner-facing sentences are short and concrete.
