@@ -21,7 +21,7 @@ five testers, at least one on Windows and one on an 8 GB laptop. Then Chapters 4
 | P0-01 | Repo skeleton: pnpm workspace (`engine`, `ui`, `shared`), TypeScript base, lint, format, vitest, `scripts/dev/check.sh` | 1 | no | done (check run by the orchestrator: PASS; not yet run on Linux or WSL) | specs/P0-01 | check/P0-01.sh | handoffs/P0-01 |
 | P0-02 | The yard: yard image, `docker/compose.game.yaml`, `start`, `stop`, `dnr`, preflight, port forwarder, TLS context, `scripts/check/lib/yard.sh` | 1 | **yes** | todo | specs/P0-02 | check/P0-02.sh | |
 | P0-03 | Fiction bible: company, cast, calendar, route map, railway-to-Docker words, Hinglish style guide | 1 | no | done (check passes; names searched, not trademark-cleared) | specs/P0-03 | check/P0-03.sh | handoffs/P0-03 |
-| P0-04 | The company's code, version 0: `services/` in four languages plus the static site, no Dockerfiles | 1 | no | todo | specs/P0-04 | check/P0-04.sh | |
+| P0-04 | The company's code, version 0: `services/` in four languages plus the static site, no Dockerfiles | 1 | no | done (check run by the orchestrator: passes; Java never compiled, SQL never loaded, see D-03) | specs/P0-04 | check/P0-04.sh | handoffs/P0-04 |
 | P0-05 | Design brief: `docs/design/EXPERIENCE.md`, the railway-platform visual language and every screen | 1 | no | todo | specs/P0-05 | check/P0-05.sh | |
 | P0-06 | Level file schema, loader, validator, example levels (`shared/`) | 2 | no | todo | specs/P0-06 | check/P0-06.sh | |
 | P0-07 | Engine skeleton: health, progress file, level loading, WebSocket, `dockerGateway` (TLS to the yard, allowlist, labels), event stream, world snapshot | 2 | **yes** | todo | specs/P0-07 | check/P0-07.sh | |
@@ -51,9 +51,15 @@ depends on is `done`.
 | id | task | status |
 |---|---|---|
 | D-01 | Run every item in section 18 of `docs/docker-docs-digest.md` in a yard and move what holds into the verified sections, with the command and output | todo |
+| D-03 | Prove the company's code in a yard: compile and run `FareService.java`, install `ticket-worker`'s packages on a slim and an Alpine base, load `init.sql` into `postgres:18`, load `nginx.conf` into nginx | todo |
+| D-04 | Bring the code and the fiction together before the chapters that need it: the eight-minute seat hold as a Redis key, `payment-mock` callbacks that can go missing or arrive twice | todo |
 | D-02 | A published multi-arch game image so learners pull instead of build (needs Puneet's choice of registry and repo visibility) | todo |
 
 ## Decisions log (newest first)
+- 2026-11-29 P0-04 found that every Python package `ticket-worker` pins ships pure or musllinux
+  wheels, so the Alpine wheel trap planned for Chapter 4 may not trigger with them. Chapter 4's spec
+  must find a package that really fails on musl, in a yard, or teach that level another way. Not
+  tested in a container yet.
 - 2026-11-28 Measured while checking the updated Docker Baby doc: the default `docker stop` grace
   period is 10.2 s on a plain Engine 29.10.1 (inside a yard), as the docs say, but 3.2 s on Docker
   Desktop for Mac (Engine 29.9.3). `--timeout 10` gives 10.2 s on both. No docs page explains the

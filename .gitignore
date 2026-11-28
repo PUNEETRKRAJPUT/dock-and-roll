@@ -172,3 +172,6 @@ vite.config.ts.timestamp-*
 /services/**/node_modules/
 /services/web/dist/
 /solutions/**/node_modules/
+# What the company's services write when someone runs them outside a container
+/services/search-api/data/
+/services/ticket-worker/tickets/

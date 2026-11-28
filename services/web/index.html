@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SeatPakki</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <header>
+      <h1>SeatPakki</h1>
+      <p>Seat pakki, ya paisa wapas.</p>
+    </header>
+
+    <main>
+      <form id="search">
+        <label>From <select name="from" required></select></label>
+        <label>To <select name="to" required></select></label>
+        <label>Date <input type="date" name="date" required /></label>
+        <button type="submit">Search</button>
+      </form>
+
+      <form id="passenger">
+        <label>Passenger <input name="passenger" autocomplete="name" placeholder="Name on the ticket" /></label>
+        <label>Phone <input name="phone" inputmode="numeric" autocomplete="tel" placeholder="10 digits" /></label>
+        <label>Seats <input name="seats" type="number" min="1" max="60" value="1" /></label>
+      </form>
+
+      <p id="status" role="status">Loading cities...</p>
+      <ul id="results"></ul>
+    </main>
+
+    <footer id="about"></footer>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
