@@ -241,8 +241,11 @@ title: "Logs mein sab likha hai"
 mode: terminal
 daemon: dev                 # dev | prod | cluster
 needs: { images: [alpine:3.24], memory_mb: 32 }
-chat:
-  - { from: ritu, text: "..." }            # Hinglish
+chat:                                      # Hinglish, format from docs/fiction.md section 7
+  channel: "#platform"
+  date: "18 November"
+  messages:
+    - { at: "09:31", from: vandana, text: "..." }
 brainstorm: { prompt: "...", options: [...] }
 teach: |                                   # English
 task: |

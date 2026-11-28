@@ -21,8 +21,8 @@ logos or liveries of real operators.
 2. **Tokens**: colours as hex with contrast ratios against their backgrounds (WCAG AA for text), a
    type scale, spacing, radii, borders, shadows, motion durations and easings. One theme first; say
    whether it is the night platform or the day platform and why.
-3. **Type**: families that are free to self-host (name the licence), including one that can set a
-   station name in Devanagari as decoration. Body text is Roman script.
+3. **Type**: families that are free to self-host (name the licence). Roman script only, everywhere,
+   as `docs/fiction.md` section 7 rules: no Devanagari, not even as decoration on a station board.
 4. **Components** with states: station board, departure board row, ticket stub (a level), chat
    thread and message, brainstorm choice, teach panel with code blocks and a copy button, task list,
    hint drawer, verdict (wrong; works, but wrong; right), check list of a verdict with per-check
