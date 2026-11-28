@@ -194,7 +194,7 @@ ideal way** (the reference answer beside theirs, line by line).
 | `oncall` | is handed a broken system and must name the cause before fixing it | Chapter 8 and one level in every later chapter |
 | `review` | reads a pull request diff with planted mistakes and marks them | Chapters 4, 7, 11, Finale |
 | `decision` | picks an option and writes one line of reasoning | trade-offs that state cannot prove |
-| `interview` | rebuilds something from a blank file against a clock, then answers follow-ups | chapter ends, Finale |
+| `interview` | rebuilds something from a blank file against a clock that measures and never fails them (the result says how long it took against the target), then answers follow-ups | chapter ends, Finale |
 
 **Verifiers.** The engine does not ask "did you type the command". It does to the learner's
 containers what production would do, and reports what happened.
@@ -246,6 +246,7 @@ chat:                                      # Hinglish, format from docs/fiction.
   date: "18 November"
   messages:
     - { at: "09:31", from: vandana, text: "..." }
+exists: |                                  # what is already built and must not be rebuilt
 brainstorm: { prompt: "...", options: [...] }
 teach: |                                   # English
 task: |
@@ -286,7 +287,7 @@ owners and permissions (3 and 6), IP, ports, DNS and `localhost` (5), namespaces
 | 3 | The workshop: Dockerfiles | A correct Dockerfile for the Node service, line by line | 11 |
 | 4 | Lighter and faster: lean images | Cache, multi-stage, four languages, base images, build secrets | 10 |
 | 5 | Tracks: networking | Ports, networks, DNS, isolation, exposure, the localhost trap | 10 |
-| 6 | The luggage van: storage | Volumes, bind mounts, tmpfs, permissions, backup and restore | 10 |
+| 6 | The parcel van: storage | Volumes, bind mounts, tmpfs, permissions, backup and restore | 10 |
 | 7 | Rake composition: Compose | A whole stack in one file, with health, secrets, profiles, watch | 14 |
 | 8 | Breakdown: debugging and on-call | Diagnose twelve broken systems from symptoms | 12 |
 | 9 | Under the coach: internals | Namespaces, cgroups, overlay, the API, building a container by hand | 11 |

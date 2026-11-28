@@ -22,7 +22,7 @@ five testers, at least one on Windows and one on an 8 GB laptop. Then Chapters 4
 | P0-02 | The yard: yard image, `docker/compose.game.yaml`, `start`, `stop`, `dnr`, preflight, port forwarder, TLS context, `scripts/check/lib/yard.sh` | 1 | **yes** | todo | specs/P0-02 | check/P0-02.sh | |
 | P0-03 | Fiction bible: company, cast, calendar, route map, railway-to-Docker words, Hinglish style guide | 1 | no | done (check passes; names searched, not trademark-cleared) | specs/P0-03 | check/P0-03.sh | handoffs/P0-03 |
 | P0-04 | The company's code, version 0: `services/` in four languages plus the static site, no Dockerfiles | 1 | no | done (check run by the orchestrator: passes; Java never compiled, SQL never loaded, see D-03) | specs/P0-04 | check/P0-04.sh | handoffs/P0-04 |
-| P0-05 | Design brief: `docs/design/EXPERIENCE.md`, the railway-platform visual language and every screen | 1 | no | todo | specs/P0-05 | check/P0-05.sh | |
+| P0-05 | Design brief: `docs/design/EXPERIENCE.md`, the railway-platform visual language and every screen | 1 | no | done (check passes; nothing has been rendered yet) | specs/P0-05 | check/P0-05.sh | handoffs/P0-05 |
 | P0-06 | Level file schema, loader, validator, example levels (`shared/`) | 2 | no | todo | specs/P0-06 | check/P0-06.sh | |
 | P0-07 | Engine skeleton: health, progress file, level loading, WebSocket, `dockerGateway` (TLS to the yard, allowlist, labels), event stream, world snapshot | 2 | **yes** | todo | specs/P0-07 | check/P0-07.sh | |
 | P0-08 | Verifier engine 1: `state`, `flag`, `probe`, `event`, `file`, `quiz`, antipatterns, three verdicts | 3 | **yes** | todo | to write | | |
@@ -56,6 +56,12 @@ depends on is `done`.
 | D-02 | A published multi-arch game image so learners pull instead of build (needs Puneet's choice of registry and repo visibility) | todo |
 
 ## Decisions log (newest first)
+- 2026-11-29 Words settled after the design brief found plan and fiction disagreeing: a **yard** is a
+  Docker daemon and nothing else; a registry is a **depot**; a volume is a **parcel van**. The
+  interview clock measures and never fails the learner. The page is designed as a night platform
+  (dark ground, board yellow and LED amber as foreground), with a 640 to 1023 px layout so it fits
+  beside a terminal on a 1366 px laptop. For Milestone 1 the UI builds the brief's "keep" list only
+  (lanes, coaches and states, the board view, the event list, three verdicts, the wrong-shell block).
 - 2026-11-29 P0-04 found that every Python package `ticket-worker` pins ships pure or musllinux
   wheels, so the Alpine wheel trap planned for Chapter 4 may not trigger with them. Chapter 4's spec
   must find a package that really fails on musl, in a yard, or teach that level another way. Not

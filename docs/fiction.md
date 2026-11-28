@@ -164,7 +164,8 @@ Use these in story text and chai-break explainers only. Commands, task text and 
 | Workshop job card | Dockerfile | A workshop never skips a step because yesterday's result is lying around. A build does, and one changed line forces every later step to run again. |
 | Standard underframe from the factory | Base image | You inherit everything in it, flaws included, and it never updates itself. You have to rebuild. |
 | Workshop versus platform (tools stay behind) | Multi-stage build | Each stage is a complete image of its own. Only what is explicitly copied forward reaches the final one. |
-| Yard or depot | Registry | A yard holds real coaches on limited sidings. A registry holds images, and pulling one makes a copy without taking anything away. |
+| Depot | Registry | A depot holds real coaches on limited sidings. A registry holds images, and pulling one makes a copy without taking anything away. |
+| Yard (the game's own word, see `docs/PLAN.md` section 2) | A Docker daemon: one machine running Docker | A railway yard only sorts and stables coaches. A daemon also builds them from drawings and runs them. Never use "yard" for a registry. |
 | Number painted on the coach side | Tag | Paint can be redone: a tag can be moved to a different image at any time. `latest` is only a default name, not "newest". |
 | Number stamped on the frame | Digest | Nobody assigns it. It is calculated from the content, so any change at all gives a different digest. |
 | Locomotive | Docker Engine (the daemon) | A loco pulls the coaches. The daemon only starts and watches them; they run directly on the host's kernel (on a Mac, the kernel of a hidden Linux VM). |
@@ -183,7 +184,7 @@ Use these in story text and chai-break explainers only. Commands, task text and 
 | Guard's journal | Logs | A journal is written on purpose. Docker captures only what the process prints to stdout and stderr; files written inside the container are not in `docker logs`. |
 | Relief crew | Restart policy | A relief crew can think. A restart policy starts the same thing again blindly, so a broken container simply crash-loops. |
 | Control room | Orchestrator | A control room is people using judgment. An orchestrator is a loop that compares the wanted state with the actual state; it fixes counts, not causes. |
-| A division with its own yard and staff | Node | Stations are not interchangeable. Nodes are meant to be, and work moves between them without anyone asking. |
+| A division with its own sheds and staff | Node | Stations are not interchangeable. Nodes are meant to be, and work moves between them without anyone asking. |
 | Extra coaches for the rush | Replicas | Extra coaches add seats to one train. Replicas are separate identical copies, which only works if the service keeps no state of its own. |
 | Changing rolling stock one coach at a time | Rolling update | Nobody swaps coaches on a moving train. A rolling update starts new containers and stops old ones, and requests in flight are lost unless shutdown is graceful. |
 | Parts manifest and inspection stamp | SBOM, scan and signature | A stamp says somebody looked. A scan knows only published vulnerabilities, so a clean scan is not proof of safety. |
