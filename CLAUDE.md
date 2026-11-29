@@ -82,8 +82,17 @@ whole tree, so one unformatted file of yours turns it red); and only one task pe
 `pnpm-lock.yaml`, so add a dependency only if your spec names it, and say so in your handoff.
 
 ## Models
-Fable for the orchestrator and for every subagent and workflow agent (Puneet's instruction for this
-project, 2026-11-28). This overrides the Sonnet default in his global settings.
+Puneet's rule since 2026-11-29: the orchestrator picks the smallest model that will do each piece
+of work well, and Fable for the rest. (His first instruction, Fable for everything, is replaced.)
+- **Fable**: the orchestrator; anything where a wrong design is expensive later: the engine and its
+  guard, the verifiers, level and chapter design, the first chapter's levels (they set the bar),
+  security-sensitive work, reviews.
+- **Sonnet** (`model: "sonnet"`): well-specified building: UI from the design brief, checks and CI,
+  proving tasks, the grading harness, filling levels from a chapter brief and a template once
+  exemplars exist, summaries.
+- **Haiku** (`model: "haiku"`): lookups, listing, formatting, mechanical edits.
+Record the model used for each task in `docs/BUILD.md`. If a cheaper model's work fails its check
+twice, redo that piece with the next model up rather than a third try.
 
 ## Commits (orchestrator only)
 One commit per task on `main`. Message: `<task id>: <what>` in the imperative, body if useful, ending:

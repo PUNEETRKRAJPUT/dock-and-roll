@@ -45,16 +45,16 @@ for the orchestrator to check and commit each packet in a fresh session.
 
 | # | Packet | Size | Docker | Notes |
 |---|---|---|---|---|
-| 1 | P0-09 UI shell: finish | L | no | Half written (38 files in the working tree, snapshot on branch `wip/paused-2026-11-29`). Continue from the files; do not start again |
-| 2 | D-03 prove the company's code: finish | M | yes | Fixes to three services are in the working tree, unverified. The six stock images are already on this Mac. Its check and handoff do not exist yet |
-| 3 | P0-07 engine skeleton | L | yes | Spec ready. Includes re-recording the example data from a real yard |
+| 1 | P0-09 UI shell: finish (Sonnet) | L | no | Half written (38 files in the working tree, snapshot on branch `wip/paused-2026-11-29`). Continue from the files; do not start again |
+| 2 | D-03 prove the company's code: finish (Sonnet) | M | yes | Fixes to three services are in the working tree, unverified. The six stock images are already on this Mac. Its check and handoff do not exist yet |
+| 3 | P0-07 engine skeleton (Fable) | L | yes | Spec ready. Includes re-recording the example data from a real yard |
 | 4 | Join the page to the real engine and play one example level in a browser | S | yes | Orchestrator, no agent |
-| 5 | P0-08 verifiers 1: `state`, `flag`, `probe`, `event`, `file`, `quiz` | L | yes | Spec to write first (orchestrator, small) |
-| 6 | P0-10 verifiers 2: `drill`, `image`, `build` only | L | yes | `traffic` waits for Chapter 12 |
-| 7 | P0-11 grading harness | M | yes | One image store reused across levels, never a fresh yard per level |
-| 8 | C0: Chapter 0, 5 levels with solutions | M | yes | |
-| 9 | C1 part 1: Chapter 1, levels 1 to 7 | M | yes | |
-| 10 | C1 part 2: levels 8 to 13 | M | yes | |
+| 5 | P0-08 verifiers 1: `state`, `flag`, `probe`, `event`, `file`, `quiz` (Fable) | L | yes | Spec to write first (orchestrator, small) |
+| 6 | P0-10 verifiers 2: `drill`, `image`, `build` only (Fable) | L | yes | `traffic` waits for Chapter 12 |
+| 7 | P0-11 grading harness (Sonnet) | M | yes | One image store reused across levels, never a fresh yard per level |
+| 8 | C0: Chapter 0, 5 levels with solutions (Fable: these set the bar for every later level) | M | yes | |
+| 9 | C1 part 1: Chapter 1, levels 1 to 7 (Sonnet, from a chapter brief the orchestrator writes) | M | yes | |
+| 10 | C1 part 2: levels 8 to 13 (Sonnet) | M | yes | |
 | 11 | Play Chapters 0 and 1 by hand in a browser; fix what is found | M | yes | Orchestrator. **First playable ends here** |
 
 About 3.5 to 5 million tokens in all. At one packet a day that is eleven days; at two, six.
@@ -63,9 +63,9 @@ About 3.5 to 5 million tokens in all. At one packet a day that is eleven days; a
 
 | # | Packet | Size | Docker |
 |---|---|---|---|
-| 12 | P0-12 CI on Linux x86_64 and arm64 (the first proof off a Mac) | M | no |
-| 13, 14 | C2: images and registries, 10 levels, in two parts | M, M | yes |
-| 15, 16 | C3: Dockerfiles, 11 levels, in two parts | M, M | yes |
+| 12 | P0-12 CI on Linux x86_64 and arm64 (the first proof off a Mac) (Sonnet) | M | no |
+| 13, 14 | C2: images and registries, 10 levels, in two parts (Sonnet) | M, M | yes |
+| 15, 16 | C3: Dockerfiles, 11 levels, in two parts (Sonnet) | M, M | yes |
 | 17 | Tester round: three to five interns, one on Windows, one on 8 GB; fixes | M | yes |
 
 **After that:** Chapters 4 to 14 and the Finale, about 130 levels. Each chapter is one small
@@ -80,7 +80,8 @@ three content packets of six or so levels. Roughly 35 to 40 packets. Chapter ord
 - **A level template.** Content packets should fill a fixed template from a chapter brief the
   orchestrator writes, and let the grading harness find mistakes, instead of each agent proving
   each level by hand.
-- **A cheaper model for mechanical packets** (CI, filling levels from a tight brief, formatting).
-  Puneet's rule for this project is Fable for everything; this stays a suggestion until he says so.
+- **The smallest model that does the job** (agreed 2026-11-29; the rule is in `CLAUDE.md`, Models).
+  The model for each packet is in the tables above. The sizes in this file were measured with
+  Fable; a Sonnet packet uses a similar number of tokens but each costs far less of the usage limit.
 - **Fewer, sharper specs.** The yard rework cost about 130k tokens because the first spec let a
   test pull from Docker Hub. Ten more minutes on a spec is cheaper than one rework.

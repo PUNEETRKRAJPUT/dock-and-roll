@@ -2,7 +2,8 @@
 
 The first file any session reads. Status is changed **only by the orchestrating session**, after it
 has run the task's check itself. Statuses: `todo` · `in progress` · `blocked` · `done`.
-Every agent run uses Fable (CLAUDE.md, Models).
+Each agent run uses the smallest model that does the job well, Fable otherwise (CLAUDE.md, Models);
+every task finished before 2026-11-29 was done with Fable.
 
 ## Milestone 1 (what testers get first)
 Phase 0 platform, then Chapters 0 to 3 (about 39 levels: setup, containers, images, Dockerfiles).
