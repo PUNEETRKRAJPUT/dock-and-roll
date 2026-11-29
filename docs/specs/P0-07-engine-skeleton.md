@@ -47,6 +47,10 @@ then rename). A file that does not parse is copied aside and the engine refuses 
 sentence saying where the copy is; it never overwrites a save it cannot read.
 
 ## HTTP and WebSocket
+Every response body and WebSocket message is one of the schemas in `shared/src/api` (task P0-07a),
+and the paths come from its route table. Your check validates each response against them; if a
+schema is wrong, change it there and say so in the handoff, never answer with another shape.
+
 JSON over HTTP on `DNR_GAME_PORT`, bound inside the container to `0.0.0.0` (the Compose file
 publishes it on `127.0.0.1` only).
 
