@@ -10,6 +10,9 @@ That proves the yard on three platforms and every verifier type except `traffic`
 five testers, at least one on Windows and one on an 8 GB laptop. Then Chapters 4 to 14 and the Finale.
 
 ## How to resume after a session limit
+**Read `docs/SESSIONS.md` first.** Since 2026-11-29 the build runs in small daily sessions, one
+packet at a time, from what is left of Puneet's usage limit; that file has the rules and the order.
+
 1. Read this file. 2. Run `scripts/check/all.sh` (once it exists); believe it over the board.
 3. Read `.claude-session-cache.md`. 4. Continue from the first task that is `in progress`, then
 `todo`, in wave order. Specs are in `docs/specs/`, handoffs in `docs/handoffs/`.
@@ -27,7 +30,7 @@ five testers, at least one on Windows and one on an 8 GB laptop. Then Chapters 4
 | P0-07a | The API contract as code (`shared/src/api`), recorded examples, and a mock engine that needs no Docker | 2 | no | done (check run by the orchestrator: PASS; the yard fixtures are hand-written from the API reference, to be re-recorded from a real yard in P0-07) | specs/P0-07a | check/P0-07a.sh | handoffs/P0-07a |
 | P0-07 | Engine skeleton: health, progress file, level loading, WebSocket, `dockerGateway` (TLS to the yard, allowlist, labels), event stream, world snapshot | 2 | **yes** | todo | specs/P0-07 | check/P0-07.sh | |
 | P0-08 | Verifier engine 1: `state`, `flag`, `probe`, `event`, `file`, `quiz`, antipatterns, three verdicts | 3 | **yes** | todo | to write | | |
-| P0-09 | UI shell: route map, level view (seven beats), chat, verdict, live yard map; first version per the design brief's keep list, built against the mock engine | 3 | no | todo | specs/P0-09 | check/P0-09.sh | |
+| P0-09 | UI shell: route map, level view (seven beats), chat, verdict, live yard map; first version per the design brief's keep list, built against the mock engine | 3 | no | paused half written (files in the working tree and on local branch `wip/paused-2026-11-29`; no check, no handoff) | specs/P0-09 | check/P0-09.sh | |
 | P0-10 | Verifier engine 2: `drill`, `image`, `build`, `traffic` | 4 | **yes** | todo | to write | | |
 | P0-11 | Grading harness: plays every level's right, wrong and works-but-wrong solutions in a throwaway yard and prints the truth table | 4 | **yes** | todo | to write | | |
 | P0-12 | CI: build, lint, level validation, checks and the harness on Linux x86_64 and arm64; tripwire for bare `docker` calls | 5 | no | todo | to write | | |
@@ -52,11 +55,16 @@ depends on is `done`.
 | id | task | status |
 |---|---|---|
 | D-01 | Run every item in section 18 of `docs/docker-docs-digest.md` in a yard and move what holds into the verified sections, with the command and output | todo |
-| D-03 | Prove the company's code in a yard: compile and run `FareService.java`, install `ticket-worker`'s packages on a slim and an Alpine base, load `init.sql` into `postgres:18`, load `nginx.conf` into nginx (spec: specs/D-03) | in progress |
+| D-03 | Prove the company's code in a yard: compile and run `FareService.java`, install `ticket-worker`'s packages on a slim and an Alpine base, load `init.sql` into `postgres:18`, load `nginx.conf` into nginx (spec: specs/D-03) | paused part-way (service fixes in the working tree, unverified; images already on this Mac) |
 | D-04 | Bring the code and the fiction together before the chapters that need it: the eight-minute seat hold as a Redis key, `payment-mock` callbacks that can go missing or arrive twice | todo |
 | D-02 | A published multi-arch game image so learners pull instead of build (needs Puneet's choice of registry and repo visibility) | todo |
 
 ## Decisions log (newest first)
+- 2026-11-29 Puneet paused the build to save tokens and will ask for work day by day. The two running
+  agents (UI shell, D-03) were stopped; the test yard D-03 left was removed by exact names with
+  `yard_down`; their unfinished files stay in the working tree with a snapshot on the local branch
+  `wip/paused-2026-11-29`. `docs/SESSIONS.md` now cuts the remaining work into packets with measured
+  token costs: eleven packets to a first playable game (Chapters 0 and 1), six more to Milestone 1.
 - 2026-11-29 After the API contract (P0-07a): the ideal answer opens after a pass or three attempts
   (the plan, not the brief); the player's name can be changed later, the id never; Milestone 1 adds
   no route for settings (the browser keeps them), reset-all, live check progress or layer-cake
