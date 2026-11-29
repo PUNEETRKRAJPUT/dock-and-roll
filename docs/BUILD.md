@@ -27,7 +27,7 @@ five testers, at least one on Windows and one on an 8 GB laptop. Then Chapters 4
 | P0-07a | The API contract as code (`shared/src/api`), recorded examples, and a mock engine that needs no Docker | 2 | no | in progress | specs/P0-07a | check/P0-07a.sh | |
 | P0-07 | Engine skeleton: health, progress file, level loading, WebSocket, `dockerGateway` (TLS to the yard, allowlist, labels), event stream, world snapshot | 2 | **yes** | todo | specs/P0-07 | check/P0-07.sh | |
 | P0-08 | Verifier engine 1: `state`, `flag`, `probe`, `event`, `file`, `quiz`, antipatterns, three verdicts | 3 | **yes** | todo | to write | | |
-| P0-09 | UI shell: route map, level view (seven beats), chat, verdict, live yard map | 3 | no | todo | to write | | |
+| P0-09 | UI shell: route map, level view (seven beats), chat, verdict, live yard map; first version per the design brief's keep list, built against the mock engine | 3 | no | todo | specs/P0-09 | check/P0-09.sh | |
 | P0-10 | Verifier engine 2: `drill`, `image`, `build`, `traffic` | 4 | **yes** | todo | to write | | |
 | P0-11 | Grading harness: plays every level's right, wrong and works-but-wrong solutions in a throwaway yard and prints the truth table | 4 | **yes** | todo | to write | | |
 | P0-12 | CI: build, lint, level validation, checks and the harness on Linux x86_64 and arm64; tripwire for bare `docker` calls | 5 | no | todo | to write | | |
