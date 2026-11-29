@@ -1,0 +1,6 @@
+{
+  // The engine's own tsconfig covers src and test, which belong to the engine task. This one
+  // lets the type checker and ESLint find the mock engine, with the same settings.
+  "extends": "../tsconfig.json",
+  "include": ["."]
+}

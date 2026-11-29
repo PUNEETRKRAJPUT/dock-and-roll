@@ -5,3 +5,4 @@
 export const GAME_ID = "dnr";
 
 export * from "./level/index.js";
+export * from "./api/index.js";

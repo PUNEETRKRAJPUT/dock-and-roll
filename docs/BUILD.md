@@ -24,7 +24,7 @@ five testers, at least one on Windows and one on an 8 GB laptop. Then Chapters 4
 | P0-04 | The company's code, version 0: `services/` in four languages plus the static site, no Dockerfiles | 1 | no | done (check run by the orchestrator: passes; Java never compiled, SQL never loaded, see D-03) | specs/P0-04 | check/P0-04.sh | handoffs/P0-04 |
 | P0-05 | Design brief: `docs/design/EXPERIENCE.md`, the railway-platform visual language and every screen | 1 | no | done (check passes; nothing has been rendered yet) | specs/P0-05 | check/P0-05.sh | handoffs/P0-05 |
 | P0-06 | Level file schema, loader, validator, example levels (`shared/`) | 2 | no | done (check run by the orchestrator: PASS; the three example levels are validated as data, never played in a yard) | specs/P0-06 | check/P0-06.sh | handoffs/P0-06 |
-| P0-07a | The API contract as code (`shared/src/api`), recorded examples, and a mock engine that needs no Docker | 2 | no | in progress | specs/P0-07a | check/P0-07a.sh | |
+| P0-07a | The API contract as code (`shared/src/api`), recorded examples, and a mock engine that needs no Docker | 2 | no | done (check run by the orchestrator: PASS; the yard fixtures are hand-written from the API reference, to be re-recorded from a real yard in P0-07) | specs/P0-07a | check/P0-07a.sh | handoffs/P0-07a |
 | P0-07 | Engine skeleton: health, progress file, level loading, WebSocket, `dockerGateway` (TLS to the yard, allowlist, labels), event stream, world snapshot | 2 | **yes** | todo | specs/P0-07 | check/P0-07.sh | |
 | P0-08 | Verifier engine 1: `state`, `flag`, `probe`, `event`, `file`, `quiz`, antipatterns, three verdicts | 3 | **yes** | todo | to write | | |
 | P0-09 | UI shell: route map, level view (seven beats), chat, verdict, live yard map; first version per the design brief's keep list, built against the mock engine | 3 | no | todo | specs/P0-09 | check/P0-09.sh | |
@@ -57,6 +57,11 @@ depends on is `done`.
 | D-02 | A published multi-arch game image so learners pull instead of build (needs Puneet's choice of registry and repo visibility) | todo |
 
 ## Decisions log (newest first)
+- 2026-11-29 After the API contract (P0-07a): the ideal answer opens after a pass or three attempts
+  (the plan, not the brief); the player's name can be changed later, the id never; Milestone 1 adds
+  no route for settings (the browser keeps them), reset-all, live check progress or layer-cake
+  data; the engine task re-records the yard fixtures from a real yard and fixes any schema that
+  does not fit what Docker really sends.
 - 2026-11-29 The yard is accepted. What P0-02 established on this Mac: the certificates `docker:dind`
   generates already name `127.0.0.1` and `localhost`, so the context needs no insecure TCP; the
   forwarder is `socat`, one listener per port; `DOCKER_HOST` beats `DOCKER_CONTEXT`, so the game shell

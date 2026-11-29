@@ -16,7 +16,8 @@
     "lint": "eslint --max-warnings 0 .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "levels:validate": "tsx shared/src/cli/validate-levels.ts"
+    "levels:validate": "tsx shared/src/cli/validate-levels.ts",
+    "mock:engine": "node --conditions=dnr-source --import tsx engine/mock/server.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

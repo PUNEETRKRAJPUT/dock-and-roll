@@ -58,7 +58,7 @@ publishes it on `127.0.0.1` only).
 |---|---|
 | `GET /health` | `{ ok, version, levels, yard: { reachable, version } }`; used by the container health check |
 | `GET /api/state` | player, progress, chapter map with level statuses |
-| `POST /api/player` | set the name once |
+| `POST /api/player` | set the name, or change it later; the id never changes |
 | `GET /api/levels/:id` | the level with templates rendered; never the `verify` internals, the solutions, or `ideal` before it is unlocked |
 | `POST /api/levels/:id/start` | pulls what `needs.images` lists (progress over the WebSocket), runs `setup`, stores planted values |
 | `POST /api/levels/:id/brainstorm`, `/hint` | record the guess; reveal the next hint |
@@ -108,6 +108,17 @@ on test ports:
 8. No container, network, volume or context of the test project is left; the `redis-quest-*`
    containers are as before.
 Then `pnpm typecheck`, `pnpm lint`, `pnpm --filter @dnr/engine test`.
+
+## Replace the hand-written fixtures
+The examples in `shared/src/api/fixtures` (the world snapshot, the three event scripts, the proof
+steps) were written from the API reference, not recorded. Through your gateway, in a throwaway
+yard, record the same three sessions for real (a first container that runs and exits; a container
+killed for memory and restarted by its policy; a three-service Compose project with one service
+unhealthy then healthy) and replace the fixtures with what Docker actually sent. Where a schema
+does not fit reality (the form of a health event, the order of `oom`, `die` and `restart`, Compose
+labels, a never-started time), fix the schema in `shared/src/api`, keep the mock working, re-run
+`scripts/check/P0-07a.sh`, and list every difference in the handoff: these are facts the levels
+will teach.
 
 ## Handoff
 The check's output; the routes and message shapes exactly as built (the UI task builds against
