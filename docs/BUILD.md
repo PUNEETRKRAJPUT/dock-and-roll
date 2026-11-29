@@ -52,7 +52,7 @@ depends on is `done`.
 | id | task | status |
 |---|---|---|
 | D-01 | Run every item in section 18 of `docs/docker-docs-digest.md` in a yard and move what holds into the verified sections, with the command and output | todo |
-| D-03 | Prove the company's code in a yard: compile and run `FareService.java`, install `ticket-worker`'s packages on a slim and an Alpine base, load `init.sql` into `postgres:18`, load `nginx.conf` into nginx | todo |
+| D-03 | Prove the company's code in a yard: compile and run `FareService.java`, install `ticket-worker`'s packages on a slim and an Alpine base, load `init.sql` into `postgres:18`, load `nginx.conf` into nginx (spec: specs/D-03) | in progress |
 | D-04 | Bring the code and the fiction together before the chapters that need it: the eight-minute seat hold as a Redis key, `payment-mock` callbacks that can go missing or arrive twice | todo |
 | D-02 | A published multi-arch game image so learners pull instead of build (needs Puneet's choice of registry and repo visibility) | todo |
 
