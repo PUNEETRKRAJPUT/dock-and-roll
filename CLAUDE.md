@@ -26,6 +26,11 @@ No AI, LLM or agent content anywhere in the game.
   `scripts/check/lib/yard.sh` (named `dnrtest-<id>`) and removes it by exact name. Never the game's
   project `dnr`, never a bare `docker compose`, never a prune, never a `docker rm` by pattern. Puneet's
   Redis Quest game runs on this Mac: nothing named `redis-quest-*` may be stopped, removed or used.
+- **No registry in a check.** A throwaway yard starts with no images, and Docker Hub allows an
+  anonymous address 100 pulls per 6 hours: on 2026-11-29 our own test runs used that up and this
+  Mac could not pull anything. A check never pulls inside a throwaway yard; it copies what it needs
+  from the host's image store with `yard_seed` (in `scripts/check/lib/yard.sh`), and the host pulls
+  an image at most once. Prefer `alpine:3.24` for anything a check can do with it.
 - **Laptop budget.** This Mac has 16 GB, Docker has 7.7 GiB and about 20 GB of disk is free. **Only
   one agent at a time runs Docker**, and your spec says whether you are that agent. Every container
   you start has a memory limit. Build sequentially. Do not pull an image over 500 MB unless your spec
@@ -42,6 +47,15 @@ No AI, LLM or agent content anywhere in the game.
   feedback and the ideal answer in plain English. Commands and technical terms are never translated.
   No emoji in learner-facing text.
 - **Secrets:** none. Passwords and tokens in levels are fixtures and say so.
+
+## How a yard differs from a normal machine (level writers must know)
+- The learner's published ports must be 8080 to 8099. A port in that range that nothing is
+  listening on gives the browser an empty reply, not "connection refused".
+- A bind mount works only for paths under `workspace/`. Any other host path is an empty folder
+  inside the container, with no error.
+- The yard is a plain Docker Engine: `docker stop` waits the documented 10 seconds there, while
+  Docker Desktop itself waited 3.2 seconds when measured. Never state a number of seconds in a
+  check; compare with a baseline taken in the same yard.
 
 ## Facts
 Never invent a Docker fact. A fact is allowed if it is in `docs/docker-docs-digest.md`, or on an

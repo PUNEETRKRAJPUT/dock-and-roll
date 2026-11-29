@@ -56,6 +56,19 @@ depends on is `done`.
 | D-02 | A published multi-arch game image so learners pull instead of build (needs Puneet's choice of registry and repo visibility) | todo |
 
 ## Decisions log (newest first)
+- 2026-11-29 Incident: Docker Hub answered `429 Too Many Requests` to this Mac. Each throwaway test
+  yard started with no images and pulled `hello-world`, `nginx:stable-alpine` and `alpine:3.24`;
+  the yard task's repeated runs and the orchestrator's own used up the anonymous allowance (100
+  pulls per 6 hours per address), and the host daemon was blocked with them. Nothing was damaged;
+  running containers and local images were unaffected. Rules from now on (CLAUDE.md): no check
+  pulls inside a throwaway yard, images are copied from the host with `yard_seed`; the grading
+  harness (P0-11) reuses one image store across levels instead of a fresh yard each time; the game
+  itself takes a registry mirror address from the environment, for offices and hostels behind one
+  address. Chapter 10's mirror level is this incident, told honestly.
+- 2026-11-29 From P0-06's handoff: chat threads are 3 to 10 messages in the schema (6 to 10 when a
+  level opens a scene, 3 to 5 for a follow-on); two messages may share a minute; setup never
+  overwrites a learner's file (P0-07 spec); the example levels are valid data but unplayed until
+  the engine and the harness exist.
 - 2026-11-29 Words settled after the design brief found plan and fiction disagreeing: a **yard** is a
   Docker daemon and nothing else; a registry is a **depot**; a volume is a **parcel van**. The
   interview clock measures and never fails the learner. The page is designed as a night platform

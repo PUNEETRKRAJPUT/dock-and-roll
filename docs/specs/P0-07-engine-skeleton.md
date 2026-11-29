@@ -68,6 +68,13 @@ Setup actions to implement (schema in P0-06): `pull`, `run`, `network_create`, `
 `exec`, `write_file`, `copy_to_workspace`, `compose_up`, `remove`, `wait`, `plant`. Setup is
 idempotent: starting a level twice leaves one of everything.
 
+**A learner's file is never overwritten.** `write_file` and `copy_to_workspace` write only where
+nothing exists, or where the file is byte-identical to what the game wrote before (the engine
+keeps a hash of each file it wrote in the progress file). Otherwise they leave the file alone and
+the start response lists it as "kept: yours". A level reset with `confirm` may restore the
+original, after moving the learner's version to `<file>.before-<level id>`. Paths are resolved and
+refused if they leave `workspace/`.
+
 Static files: `ui/dist` at `/` with a fallback to `index.html`; if it was not built, one plain page
 that says so.
 

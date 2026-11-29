@@ -232,7 +232,8 @@ one wrong one and every "works, but wrong" it declares, and the grading harness 
 through the engine in a throwaway yard; feedback is written per failure, never generic; brainstorm
 guesses are kept and shown back; the scaffold is real code a curious learner can read.
 
-**Level file** (YAML, validated by `shared/`):
+**Level file** (YAML, validated by `shared/`). The sketch below shows the shape only; the exact
+keys are in `levels/README.md`, and `levels/_examples/` holds three complete, valid levels:
 
 ```yaml
 id: ch1-05-logs-mein-sab-likha-hai

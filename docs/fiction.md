@@ -337,7 +337,7 @@ Every level opens with one thread. A thread has a header (channel and story date
 ## 9. Do and do not for level writers
 
 **Do**
-- Open every level with one thread in the section 7 format, 6 to 10 messages, ending on a handover to the task card.
+- Open every level with one thread in the section 7 format, ending on a handover to the task card: 6 to 10 messages for a level that opens a scene or an incident, 3 to 5 for a short follow-on level in the same scene.
 - Start from a person with a problem (a customer, an operator, a colleague), then arrive at the technical cause.
 - Hang the level on a calendar ID from section 4 and a station from section 5, and keep the story date consistent with the chapter.
 - Keep each character's voice, want and gag as in section 3. Check your lines against "how the main characters sound different".
