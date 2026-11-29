@@ -1,0 +1,129 @@
+#!/usr/bin/env bash
+# ./stop: take the yard down. Its images, containers, volumes and the Docker context are kept, so
+# ./start continues where you left off.
+# ./stop --reset: also delete all of that, and the yard image ./start built. It asks you to type
+# the project name first.
+#
+# Touches your own Docker daemon only as Compose project "$DNR_PROJECT", and removes things only by
+# their exact names. bash 3.2 (macOS) and bash 5 (Linux, WSL 2).
+
+set -eu
+
+DNR_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+# shellcheck source=docker/yard/env.sh
+. "$DNR_ROOT/docker/yard/env.sh"
+
+say() { printf '%s\n' "$*"; }
+
+reset=0
+case "${1:-}" in
+	'') ;;
+	--reset) reset=1 ;;
+	-h | --help)
+		say "usage: ./stop            stop the yard; everything in it is kept"
+		say "       ./stop --reset    stop it and delete everything in it, and the yard image ./start built"
+		exit 0
+		;;
+	*) dnr_die "unknown argument '$1'. Try ./stop --help" ;;
+esac
+[ "$#" -le 1 ] || dnr_die "stop takes at most one argument. Try ./stop --help"
+
+command -v docker >/dev/null 2>&1 || dnr_die "the docker command is not installed"
+DNR_HOST_CTX="$(dnr_recorded_host_context)"
+
+if [ "$reset" = "1" ]; then
+	say "This deletes the yard '$DNR_YARD_NAME' and everything in it:"
+	say "  every image, container, network and volume you made inside the yard"
+	say "  (Docker volumes $DNR_VOLUME_DATA and $DNR_VOLUME_CERTS on your own Docker)"
+	say "  the Docker context '$DNR_CONTEXT'"
+	say "  ${DNR_STATE_DIR#"$DNR_ROOT"/}/ (its client certificates)"
+	if [ -s "$DNR_BUILT_IMAGES_FILE" ]; then
+		say "  the yard image ./start built: $(tr '\n' ' ' <"$DNR_BUILT_IMAGES_FILE")"
+	fi
+	say "Your files in ${DNR_WORKSPACE#"$DNR_ROOT"/}/ and your game progress are not touched."
+	say "Nothing else on your Docker is touched."
+	printf 'Type the project name (%s) to go ahead: ' "$DNR_PROJECT"
+	answer=""
+	IFS= read -r answer || :
+	if [ "$answer" != "$DNR_PROJECT" ]; then
+		say ""
+		say "That was not '$DNR_PROJECT'. Nothing was deleted and the yard was left as it is."
+		exit 1
+	fi
+	say ""
+fi
+
+say "Stopping the yard (Compose project '$DNR_PROJECT' on Docker context '$DNR_HOST_CTX')..."
+dnr_compose down
+
+if [ "$reset" = "0" ]; then
+	say ""
+	say "Stopped. The yard's contents, its image and the context '$DNR_CONTEXT' are kept."
+	say "./start brings it back; ./stop --reset deletes it."
+	exit 0
+fi
+
+# --- reset: exact names only, never a pattern, never a prune --------------------------------------
+left=0
+for v in "$DNR_VOLUME_DATA" "$DNR_VOLUME_CERTS"; do
+	if dnr_host_docker volume inspect "$v" >/dev/null 2>&1; then
+		if dnr_host_docker volume rm "$v" >/dev/null; then
+			say "Removed volume $v."
+		else
+			left=1
+		fi
+	fi
+done
+
+# The yard images ./start built for this project, by the exact tags it wrote down. Without -f:
+# an image another yard still runs from stays, and Docker says so.
+if [ -s "$DNR_BUILT_IMAGES_FILE" ]; then
+	while IFS= read -r image; do
+		[ -n "$image" ] || continue
+		if dnr_host_docker image inspect "$image" >/dev/null 2>&1; then
+			if dnr_host_docker image rm "$image" >/dev/null 2>&1; then
+				say "Removed image $image."
+			else
+				say "Kept image $image: something else on your Docker still uses it."
+			fi
+		fi
+	done <"$DNR_BUILT_IMAGES_FILE"
+fi
+
+if dnr_context_exists; then
+	# A context that is in use cannot be removed. If the user's own setting points at the yard
+	# (they ran `docker context use`), put it back on the context the yard was started from.
+	configured="$(env -u DOCKER_CONTEXT -u DOCKER_HOST docker context show 2>/dev/null)" || configured=""
+	if [ "$configured" = "$DNR_CONTEXT" ]; then
+		say "Your Docker was set to use the context '$DNR_CONTEXT'. Setting it back to '$DNR_HOST_CTX'."
+		docker context use "$DNR_HOST_CTX" >/dev/null 2>&1
+	fi
+	# -f only so that a shell that still has DOCKER_CONTEXT=$DNR_CONTEXT (./dnr shell) cannot block it.
+	if docker context rm -f "$DNR_CONTEXT" >/dev/null; then
+		say "Removed context $DNR_CONTEXT."
+	else
+		left=1
+	fi
+fi
+
+# The known files, then the folder only if nothing else is in it: another project's state can
+# live under .dnr/projects/ and is not ours to delete.
+rm -f "$DNR_CERT_DIR/ca.pem" "$DNR_CERT_DIR/cert.pem" "$DNR_CERT_DIR/key.pem" \
+	"$DNR_CERT_DIR/ca.pem.tmp" "$DNR_CERT_DIR/cert.pem.tmp" "$DNR_CERT_DIR/key.pem.tmp" \
+	"$DNR_STATE_DIR/host-context" "$DNR_STATE_DIR/host-context.tmp" "$DNR_BUILT_IMAGES_FILE"
+rmdir "$DNR_CERT_DIR" 2>/dev/null || :
+rmdir "$DNR_STATE_DIR" 2>/dev/null || :
+rmdir "$DNR_ROOT/.dnr/projects" 2>/dev/null || :
+rmdir "$DNR_ROOT/.dnr" 2>/dev/null || :
+if [ -d "$DNR_STATE_DIR" ] && [ "$DNR_PROJECT" != "dnr" ]; then
+	say "Left ${DNR_STATE_DIR#"$DNR_ROOT"/}/ in place: it holds files this script did not create."
+	left=1
+fi
+
+if [ "$left" = "1" ]; then
+	say ""
+	say "Reset finished, but something above could not be removed."
+	exit 1
+fi
+say ""
+say "Reset done. ./start builds a fresh yard."

@@ -923,6 +923,12 @@ jobs:
 
 ## 18. NOT VERIFIED
 
+- **Docker Hub pull limit window (measured 2026-11-28, 22:14 UTC).** Section 5 gives the docs page's
+  figure, 100 pulls per 6 hours for an unauthenticated address. Docker Hub's own response header for
+  this address read `ratelimit-limit: 100;w=3600`, which is 100 per hour, and a full allowance was
+  back within the hour after our runs were refused with 429. The two do not agree; state neither
+  window as fact in a level without re-reading https://docs.docker.com/docker-hub/usage/pulls/.
+
 Nothing below may be stated as fact in the game until someone verifies it. Each line says what was looked
 for and where it was missing.
 

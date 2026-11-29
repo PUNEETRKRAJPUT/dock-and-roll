@@ -1,0 +1,166 @@
+#!/usr/bin/env bash
+# ./start: bring up the yard (a second Docker daemon in a container) and a Docker context that
+# reaches it. Safe to run twice. The only script, with ./stop, that touches your own Docker daemon,
+# and always as Compose project "$DNR_PROJECT".
+#
+# bash 3.2 (macOS) and bash 5 (Linux, WSL 2).
+
+set -eu
+
+DNR_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+# shellcheck source=docker/yard/env.sh
+. "$DNR_ROOT/docker/yard/env.sh"
+
+say() { printf '%s\n' "$*"; }
+step() { printf '\n== %s\n' "$*"; }
+
+case "${1:-}" in
+	'') ;;
+	-h | --help)
+		say "usage: ./start"
+		say "Starts the yard and points the Docker context '$DNR_CONTEXT' at it."
+		say "Variables (all optional): DNR_PROJECT DNR_API_PORT DNR_PORT_BASE DNR_GAME_PORT"
+		say "DNR_YARD_MEMORY DNR_YARD_CPUS DNR_LOW=1"
+		exit 0
+		;;
+	*) dnr_die "start takes no arguments (got '$1'). Try ./start --help" ;;
+esac
+
+# --- 1. is the machine ready ---------------------------------------------------------------------
+DNR_HOST_CTX="$(dnr_current_host_context)"
+# The daemon preflight looks at and the one we start on must be the same one.
+export DNR_HOST_CONTEXT="$DNR_HOST_CTX"
+
+if ! bash "$DNR_ROOT/scripts/preflight.sh"; then
+	say ""
+	say "Not started. Fix what is marked STOP above and run ./start again."
+	exit 1
+fi
+
+if [ -s "$DNR_STATE_DIR/host-context" ]; then
+	was="$(head -n 1 "$DNR_STATE_DIR/host-context")"
+	if [ "$was" != "$DNR_HOST_CTX" ]; then
+		say ""
+		say "Note: this yard was last started on Docker context '$was'; this time it is '$DNR_HOST_CTX'."
+		say "If the old one is still running there, stop it with: DNR_HOST_CONTEXT=$was ./stop"
+	fi
+fi
+
+# --- 2. the yard image ---------------------------------------------------------------------------
+step "Yard image"
+if dnr_host_docker image inspect "$DNR_YARD_IMAGE" >/dev/null 2>&1; then
+	say "$DNR_YARD_IMAGE is already built."
+else
+	say "Building $DNR_YARD_IMAGE (once; about a minute on a slow connection)..."
+	dnr_host_docker build \
+		--tag "$DNR_YARD_IMAGE" \
+		--file "$DNR_ROOT/docker/yard.Dockerfile" \
+		"$DNR_ROOT/docker/yard"
+	# Written down so ./stop --reset can remove exactly the images this project built, by name.
+	# An image that was already there is somebody else's (another project of this repository
+	# built it) and is never recorded. DNR_KEEP_YARD_IMAGE=1 is for test yards, which share
+	# the image with the game and must not take it away.
+	if [ "${DNR_KEEP_YARD_IMAGE:-0}" != "1" ]; then
+		mkdir -p "$DNR_STATE_DIR"
+		if ! grep -qxF "$DNR_YARD_IMAGE" "$DNR_BUILT_IMAGES_FILE" 2>/dev/null; then
+			printf '%s\n' "$DNR_YARD_IMAGE" >>"$DNR_BUILT_IMAGES_FILE"
+		fi
+	fi
+fi
+
+# --- 3. up ---------------------------------------------------------------------------------------
+step "Yard"
+# Docker would create a missing bind source as root on Linux; the folder is the learner's.
+mkdir -p "$DNR_WORKSPACE"
+mkdir -p "$DNR_STATE_DIR"
+printf '%s\n' "$DNR_HOST_CTX" >"$DNR_STATE_DIR/host-context.tmp"
+mv "$DNR_STATE_DIR/host-context.tmp" "$DNR_STATE_DIR/host-context"
+
+started_at="$(date +%s)"
+dnr_compose up -d
+
+# The inner daemon is ready when it answers inside the yard. The first start also generates three
+# RSA keys, which is the slow part on a small machine.
+say "Waiting for the Docker daemon inside the yard..."
+inner_version=""
+tries=0
+while [ "$tries" -lt 120 ]; do
+	state="$(dnr_yard_state)"
+	if [ "$state" != "running" ] && [ "$state" != "restarting" ] && [ "$tries" -gt 2 ]; then
+		break
+	fi
+	inner_version="$(dnr_host_docker exec "$DNR_YARD_NAME" docker version --format '{{.Server.Version}}' 2>/dev/null)" || inner_version=""
+	[ -n "$inner_version" ] && break
+	tries=$((tries + 1))
+	sleep 1
+done
+if [ -z "$inner_version" ]; then
+	say ""
+	say "The daemon inside the yard did not come up. Its last log lines:"
+	dnr_host_docker logs --tail 30 "$DNR_YARD_NAME" 2>&1 | sed 's/^/    /' || :
+	say ""
+	say "The yard is a privileged container (--privileged). Rootless Docker and Podman are not supported."
+	exit 1
+fi
+ready_in=$(($(date +%s) - started_at))
+say "Docker $inner_version is running inside $DNR_YARD_NAME (ready after ${ready_in}s)."
+
+# --- 4. certificates and the context -------------------------------------------------------------
+step "Docker context"
+# The yard generated a CA, a server and a client certificate (docker:dind does that itself).
+# The client's three files are all a Docker CLI needs to prove who it is.
+umask 077
+mkdir -p "$DNR_CERT_DIR"
+chmod 700 "$DNR_STATE_DIR" "$DNR_CERT_DIR" 2>/dev/null || :
+for f in ca.pem cert.pem key.pem; do
+	rm -f "$DNR_CERT_DIR/$f.tmp"
+	dnr_host_docker cp "$DNR_YARD_NAME:/certs/client/$f" "$DNR_CERT_DIR/$f.tmp" >/dev/null
+	chmod 600 "$DNR_CERT_DIR/$f.tmp"
+	mv "$DNR_CERT_DIR/$f.tmp" "$DNR_CERT_DIR/$f"
+done
+
+# File names relative to the folder, so a repository path with a comma or a space cannot break
+# the comma-separated --docker value. The CLI copies the files into its own context store.
+endpoint="host=tcp://127.0.0.1:$DNR_API_PORT,ca=ca.pem,cert=cert.pem,key=key.pem"
+description="Dock and Roll yard ($DNR_YARD_NAME)"
+if dnr_context_exists; then
+	verb="update"
+else
+	verb="create"
+fi
+if ! out="$(cd "$DNR_CERT_DIR" && docker context "$verb" "$DNR_CONTEXT" --description "$description" --docker "$endpoint" 2>&1)"; then
+	say "Could not $verb the Docker context '$DNR_CONTEXT':"
+	printf '%s\n' "$out" | sed 's/^/    /'
+	exit 1
+fi
+say "Context '$DNR_CONTEXT' ${verb}d."
+
+# Prove it from where the learner stands: through the published port, with TLS verified.
+through=""
+tries=0
+while [ "$tries" -lt 20 ]; do
+	through="$(dnr_yard_docker version --format '{{.Server.Version}}' 2>/dev/null)" || through=""
+	[ -n "$through" ] && break
+	tries=$((tries + 1))
+	sleep 1
+done
+if [ -z "$through" ]; then
+	say "The yard is up, but the context '$DNR_CONTEXT' cannot reach it at tcp://127.0.0.1:$DNR_API_PORT:"
+	dnr_yard_docker version --format '{{.Server.Version}}' 2>&1 | sed 's/^/    /' || :
+	exit 1
+fi
+say "It reaches the yard at tcp://127.0.0.1:$DNR_API_PORT over TLS (client certificates in ${DNR_CERT_DIR#"$DNR_ROOT"/})."
+say "Your own Docker context is still '$DNR_HOST_CTX'; nothing about it was changed."
+
+# --- 5. what now ---------------------------------------------------------------------------------
+step "Ready"
+say "  The yard        $DNR_YARD_NAME: Docker $inner_version, capped at $DNR_YARD_MEMORY memory and $DNR_YARD_CPUS CPUs"
+say "  Your ports      $DNR_PORT_BASE to $DNR_PORT_END: publish on these and they open on this machine's localhost"
+say "  Your folder     $DNR_WORKSPACE"
+say "                  (the only folder the yard can see: do the game's work in there)"
+say ""
+if [ "$DNR_PROJECT" = "dnr" ]; then
+	say "Next:  ./dnr shell     a shell where 'docker' means the yard"
+else
+	say "Next:  DNR_PROJECT=$DNR_PROJECT ./dnr shell     a shell where 'docker' means the yard"
+fi

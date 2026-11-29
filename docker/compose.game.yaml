@@ -1,0 +1,91 @@
+# What ./start brings up on the learner's own Docker daemon. Nothing else of the game lives there.
+#
+# Run it only through ./start and ./stop: they pass -p "$DNR_PROJECT", build the yard image and
+# export the variables below (docker/yard/env.sh computes the port ranges and the image name).
+# Never a bare `docker compose` on this file.
+
+services:
+  yard:
+    image: ${DNR_YARD_IMAGE:?run ./start - it builds the yard image and names it}
+    # The image is built locally by ./start. Without this a missing image becomes a confusing
+    # "pull access denied" from Docker Hub.
+    pull_policy: never
+    container_name: ${DNR_PROJECT:-dnr}-yard
+    hostname: yard
+    # A Docker daemon needs it. Rootless Docker and Podman are turned away by scripts/preflight.sh.
+    privileged: true
+    # After a reboot, or after Docker restarts, the yard stays down until ./start: a small laptop
+    # should not have the game come back by itself.
+    restart: "no"
+    # Longer than the 15 s dockerd gives its own containers to stop.
+    stop_grace_period: 30s
+    # One cap for everything the learner runs: every learner container is inside this cgroup.
+    # memswap_limit equal to mem_limit means no swap on top, so the cap is the cap.
+    mem_limit: ${DNR_YARD_MEMORY:-2g}
+    memswap_limit: ${DNR_YARD_MEMORY:-2g}
+    cpus: ${DNR_YARD_CPUS:-2}
+    environment:
+      # The docker:dind entrypoint generates a CA, a server and a client certificate under here and
+      # starts dockerd with --tlsverify on 2376. The server certificate names every address of the
+      # container (127.0.0.1 among them), localhost and the hostname (yard, set above).
+      # DOCKER_TLS_SAN adds more: here the container's name, for anything on the lan that uses it.
+      DOCKER_TLS_CERTDIR: /certs
+      DOCKER_TLS_SAN: "DNS:${DNR_PROJECT:-dnr}-yard"
+      DNR_PORT_BASE: ${DNR_PORT_BASE:-8080}
+    ports:
+      # The yard's Docker API, TLS with client certificates. Loopback only.
+      - "127.0.0.1:${DNR_API_PORT:-23760}:2376"
+      # The learner's 20 ports: laptop 127.0.0.1:p -> yard 10000+p -> (forwarder) -> yard 127.0.0.1:p
+      - "127.0.0.1:${DNR_PORT_BASE:-8080}-${DNR_PORT_END:-8099}:${DNR_FWD_BASE:-18080}-${DNR_FWD_END:-18099}"
+    volumes:
+      - yard-data:/var/lib/docker
+      - yard-certs:/certs
+      # Same absolute path inside the yard as on the laptop, so `-v "$(pwd)":/app` and Compose
+      # relative paths mean what they mean on a normal machine.
+      # ./start creates the folder first, as the user, so on plain Linux Docker never has to (it
+      # would make it as root). create_host_path stays true all the same: on Docker Desktop for
+      # Mac the strict form answers "bind source path does not exist" for a folder that was
+      # removed and made again, from a stale view of the shared files, while this form mounts it
+      # (measured 2026-11-29, Docker Desktop with Engine 29.9.3; docs/handoffs/P0-02.md).
+      - type: bind
+        source: ${DNR_WORKSPACE:?run ./start - it sets the workspace path}
+        target: ${DNR_WORKSPACE:?run ./start - it sets the workspace path}
+        bind:
+          create_host_path: true
+    networks:
+      lan:
+        aliases:
+          - yard
+    labels:
+      com.dockandroll.managed: "true"
+    healthcheck:
+      # Healthy means the inner daemon answers. Later services wait on this.
+      test: ["CMD", "docker", "version", "--format", "{{.Server.Version}}"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 60s
+      start_interval: 1s
+    logging:
+      # json-file never rotates by default; the yard runs for weeks.
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  yard-data:
+    name: ${DNR_PROJECT:-dnr}-yard-data
+    labels:
+      com.dockandroll.managed: "true"
+  yard-certs:
+    name: ${DNR_PROJECT:-dnr}-yard-certs
+    labels:
+      com.dockandroll.managed: "true"
+
+networks:
+  lan:
+    name: ${DNR_PROJECT:-dnr}-lan
+    driver: bridge
+    labels:
+      com.dockandroll.managed: "true"

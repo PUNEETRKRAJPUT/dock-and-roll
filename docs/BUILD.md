@@ -19,7 +19,7 @@ five testers, at least one on Windows and one on an 8 GB laptop. Then Chapters 4
 | id | task | wave | runs Docker | status | spec | check | handoff |
 |---|---|---|---|---|---|---|---|
 | P0-01 | Repo skeleton: pnpm workspace (`engine`, `ui`, `shared`), TypeScript base, lint, format, vitest, `scripts/dev/check.sh` | 1 | no | done (check run by the orchestrator: PASS; not yet run on Linux or WSL) | specs/P0-01 | check/P0-01.sh | handoffs/P0-01 |
-| P0-02 | The yard: yard image, `docker/compose.game.yaml`, `start`, `stop`, `dnr`, preflight, port forwarder, TLS context, `scripts/check/lib/yard.sh` | 1 | **yes** | todo | specs/P0-02 | check/P0-02.sh | |
+| P0-02 | The yard: yard image, `docker/compose.game.yaml`, `start`, `stop`, `dnr`, preflight, port forwarder, TLS context, `scripts/check/lib/yard.sh` | 1 | **yes** | done (check run by the orchestrator on 2026-11-29: 20 of 20, with no registry; proven on Docker Desktop for Mac only, not on native Linux, WSL 2 or x86_64) | specs/P0-02 | check/P0-02.sh | handoffs/P0-02 |
 | P0-03 | Fiction bible: company, cast, calendar, route map, railway-to-Docker words, Hinglish style guide | 1 | no | done (check passes; names searched, not trademark-cleared) | specs/P0-03 | check/P0-03.sh | handoffs/P0-03 |
 | P0-04 | The company's code, version 0: `services/` in four languages plus the static site, no Dockerfiles | 1 | no | done (check run by the orchestrator: passes; Java never compiled, SQL never loaded, see D-03) | specs/P0-04 | check/P0-04.sh | handoffs/P0-04 |
 | P0-05 | Design brief: `docs/design/EXPERIENCE.md`, the railway-platform visual language and every screen | 1 | no | done (check passes; nothing has been rendered yet) | specs/P0-05 | check/P0-05.sh | handoffs/P0-05 |
@@ -57,6 +57,16 @@ depends on is `done`.
 | D-02 | A published multi-arch game image so learners pull instead of build (needs Puneet's choice of registry and repo visibility) | todo |
 
 ## Decisions log (newest first)
+- 2026-11-29 The yard is accepted. What P0-02 established on this Mac: the certificates `docker:dind`
+  generates already name `127.0.0.1` and `localhost`, so the context needs no insecure TCP; the
+  forwarder is `socat`, one listener per port; `DOCKER_HOST` beats `DOCKER_CONTEXT`, so the game shell
+  unsets it; containers and builds in the yard resolve names through a forwarder at 169.254.53.53
+  instead of 8.8.8.8 (simulated with port 53 rejected, never tried on a really blocked network);
+  the yard does not restart by itself; `./stop --reset` removes the images `./start` built. Test
+  yards are cut off from public registries by default (`YARD_REGISTRY=1` lifts it). Docker Hub's own
+  header for this address said `100;w=3600`, one hour, where the docs page says 6 hours: the digest
+  records both. Still unproven: native Linux, WSL 2, x86_64, rootless detection against a real one.
+  CI must pull `alpine:3.24` on the host once before the checks.
 - 2026-11-29 Incident: Docker Hub answered `429 Too Many Requests` to this Mac. Each throwaway test
   yard started with no images and pulled `hello-world`, `nginx:stable-alpine` and `alpine:3.24`;
   the yard task's repeated runs and the orchestrator's own used up the anonymous allowance (100

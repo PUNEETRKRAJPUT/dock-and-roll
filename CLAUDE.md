@@ -53,6 +53,10 @@ No AI, LLM or agent content anywhere in the game.
   listening on gives the browser an empty reply, not "connection refused".
 - A bind mount works only for paths under `workspace/`. Any other host path is an empty folder
   inside the container, with no error.
+- The yard starts its daemon with a `--dns` flag. A `dns` key in the yard's `daemon.json` conflicts
+  with it and the daemon will not start, so no level may ask for that key. Other keys are fine.
+- From a container on a network the learner made inside the yard, the name `yard` does not resolve;
+  public names do.
 - The yard is a plain Docker Engine: `docker stop` waits the documented 10 seconds there, while
   Docker Desktop itself waited 3.2 seconds when measured. Never state a number of seconds in a
   check; compare with a baseline taken in the same yard.

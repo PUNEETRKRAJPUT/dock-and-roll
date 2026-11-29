@@ -1,0 +1,284 @@
+#!/usr/bin/env bash
+# ./dnr: the learner's door to the yard.
+#
+#   ./dnr shell            a subshell of your own shell where `docker` means the yard
+#   ./dnr shell -c 'cmd'   run one command that way and come back
+#   ./dnr ssh              a root shell inside the yard itself ("the machine")
+#   ./dnr ssh -- cmd ...   run one command inside the yard
+#   ./dnr status           is the yard up, and what is it using
+#
+# bash 3.2 (macOS) and bash 5 (Linux, WSL 2).
+
+set -eu
+
+DNR_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+# shellcheck source=docker/yard/env.sh
+. "$DNR_ROOT/docker/yard/env.sh"
+
+say() { printf '%s\n' "$*"; }
+
+usage() {
+	say "usage: ./dnr shell             open a shell where 'docker' means the yard (leave with exit)"
+	say "       ./dnr shell -c 'cmd'    run one command in that shell"
+	say "       ./dnr ssh               a root shell inside the yard itself"
+	say "       ./dnr ssh -- cmd ...    run one command inside the yard"
+	say "       ./dnr status            the yard: up or down, Docker version, memory, ports in use"
+}
+
+start_hint() {
+	if [ "$DNR_PROJECT" = "dnr" ]; then printf './start'; else printf 'DNR_PROJECT=%s ./start' "$DNR_PROJECT"; fi
+}
+
+need_docker() {
+	command -v docker >/dev/null 2>&1 || dnr_die "the docker command is not installed. Run $(start_hint) to see what is missing."
+}
+
+need_running_yard() {
+	local state
+	state="$(dnr_yard_state)"
+	if [ "$state" != "running" ]; then
+		if [ "$state" = "absent" ]; then
+			dnr_die "the yard is not running. Start it: $(start_hint)"
+		fi
+		dnr_die "the yard is $state, not running. Start it: $(start_hint)"
+	fi
+}
+
+# --- shell ---------------------------------------------------------------------------------------
+cmd_shell() {
+	local command="" have_command=0
+	case "${1:-}" in
+		'') ;;
+		-c)
+			[ "$#" -eq 2 ] || dnr_die "usage: ./dnr shell -c 'command'"
+			command="$2"
+			have_command=1
+			;;
+		*) dnr_die "usage: ./dnr shell   or   ./dnr shell -c 'command'" ;;
+	esac
+
+	need_docker
+	DNR_HOST_CTX="$(dnr_recorded_host_context)"
+	dnr_context_exists || dnr_die "there is no Docker context '$DNR_CONTEXT' yet. Run $(start_hint) first."
+	need_running_yard
+
+	if [ "$have_command" = "0" ] && [ "${DNR_SHELL:-}" = "$DNR_PROJECT" ]; then
+		say "You are already in the ($DNR_PROJECT) shell: 'docker' here is the yard. Leave it with: exit"
+		return 0
+	fi
+
+	local user_shell kind
+	user_shell="${SHELL:-}"
+	if [ -z "$user_shell" ] || [ ! -x "$user_shell" ]; then
+		user_shell="$(command -v bash)"
+	fi
+	kind="$(basename "$user_shell")"
+
+	# What makes the subshell "the yard shell". DOCKER_HOST has to go: the docker CLI lets it
+	# beat DOCKER_CONTEXT, and the learner would be on their real daemon without knowing.
+	export DOCKER_CONTEXT="$DNR_CONTEXT"
+	export DNR_SHELL="$DNR_PROJECT"
+	export DNR_HOST_CONTEXT="$DNR_HOST_CTX"
+	if [ -n "${DOCKER_HOST:-}" ]; then
+		export DNR_SAVED_DOCKER_HOST="$DOCKER_HOST"
+		unset DOCKER_HOST
+	fi
+
+	# The yard has the workspace at its real path only. If this folder was reached through a
+	# symlink (a repository under /tmp on macOS, a linked projects folder), `-v "$(pwd)":/app`
+	# would name a path the yard does not have, and Docker would mount an empty folder without a
+	# word. Start the shell at the real path so $(pwd) is one the yard knows.
+	cd -P . 2>/dev/null || :
+
+	if [ "$have_command" = "1" ]; then
+		"$user_shell" -c "$command"
+		return $?
+	fi
+
+	local tmp status=0
+	tmp="$(mktemp -d "${TMPDIR:-/tmp}/dnr-shell.XXXXXX")"
+	# shellcheck disable=SC2064
+	trap "rm -rf '$tmp'" EXIT
+
+	say "Entering the ($DNR_PROJECT) shell: 'docker' now talks to the yard, not to your own Docker."
+	say "Leave with: exit"
+
+	case "$kind" in
+		bash)
+			# --rcfile replaces the files an interactive bash reads, so read them here first.
+			cat >"$tmp/bashrc" <<'RC'
+[ -f /etc/bash.bashrc ] && . /etc/bash.bashrc
+[ -f "$HOME/.bashrc" ] && . "$HOME/.bashrc"
+_dnr_ps1() {
+	case "$PS1" in
+		"(${DNR_SHELL}) "*) ;;
+		*) PS1="(${DNR_SHELL}) $PS1" ;;
+	esac
+}
+_dnr_ps1
+# Prompt tools rebuild PS1 before every prompt; run after them.
+case "$(declare -p PROMPT_COMMAND 2>/dev/null)" in
+	"declare -a"*) PROMPT_COMMAND+=(_dnr_ps1) ;;
+	*)
+		_dnr_pc="${PROMPT_COMMAND:-}"
+		while :; do
+			case "$_dnr_pc" in
+				*[\;\ ]) _dnr_pc="${_dnr_pc%?}" ;;
+				*) break ;;
+			esac
+		done
+		PROMPT_COMMAND="${_dnr_pc:+$_dnr_pc; }_dnr_ps1"
+		unset _dnr_pc
+		;;
+esac
+RC
+			"$user_shell" --rcfile "$tmp/bashrc" -i || status=$?
+			;;
+		zsh)
+			# zsh has no --rcfile. ZDOTDIR points it at our .zshenv, which puts ZDOTDIR back at
+			# once (history, sessions and the user's own .zshrc then load as in any zsh),
+			# reads the user's .zshenv and leaves one prompt hook behind.
+			if [ -n "${ZDOTDIR+x}" ]; then
+				export DNR_USER_ZDOTDIR="$ZDOTDIR"
+			else
+				unset DNR_USER_ZDOTDIR
+			fi
+			cat >"$tmp/.zshenv" <<'RC'
+if [[ -n "${DNR_USER_ZDOTDIR+x}" ]]; then
+	export ZDOTDIR="$DNR_USER_ZDOTDIR"
+else
+	unset ZDOTDIR
+fi
+unset DNR_USER_ZDOTDIR
+[[ -f "${ZDOTDIR:-$HOME}/.zshenv" ]] && source "${ZDOTDIR:-$HOME}/.zshenv"
+_dnr_precmd() {
+	[[ "$PROMPT" == "(${DNR_SHELL}) "* ]] || PROMPT="(${DNR_SHELL}) $PROMPT"
+	# Stay last, so a prompt theme that rebuilds PROMPT each time has run before this.
+	if [[ "${precmd_functions[-1]}" != "_dnr_precmd" ]]; then
+		precmd_functions=("${(@)precmd_functions:#_dnr_precmd}" _dnr_precmd)
+	fi
+}
+typeset -ga precmd_functions
+precmd_functions+=(_dnr_precmd)
+RC
+			ZDOTDIR="$tmp" "$user_shell" -i || status=$?
+			;;
+		*)
+			say "(Your shell is $kind: the prompt marker is only added for bash and zsh."
+			say " DOCKER_CONTEXT=$DNR_CONTEXT is set all the same.)"
+			"$user_shell" || status=$?
+			;;
+	esac
+
+	say "Left the ($DNR_PROJECT) shell. 'docker' is your own Docker again (context '$DNR_HOST_CTX')."
+	# The status of an interactive shell is the status of the last thing typed in it: not ours.
+	: "$status"
+	return 0
+}
+
+# --- ssh -----------------------------------------------------------------------------------------
+cmd_ssh() {
+	need_docker
+	DNR_HOST_CTX="$(dnr_recorded_host_context)"
+	need_running_yard
+
+	[ "${1:-}" = "--" ] && shift
+
+	local tty=""
+	if [ -t 0 ] && [ -t 1 ]; then tty="-t"; fi
+
+	if [ "$#" -eq 0 ]; then
+		if [ -n "$tty" ]; then
+			say "Inside the yard as root. This is 'the machine': /var/lib/docker, ps, ip and ss are real here."
+			say "Leave with: exit"
+		fi
+		# shellcheck disable=SC2086
+		dnr_host_docker exec -i $tty "$DNR_YARD_NAME" bash
+	else
+		# shellcheck disable=SC2086
+		dnr_host_docker exec -i $tty "$DNR_YARD_NAME" "$@"
+	fi
+}
+
+# --- status --------------------------------------------------------------------------------------
+cmd_status() {
+	[ "$#" -eq 0 ] || dnr_die "usage: ./dnr status"
+	need_docker
+	DNR_HOST_CTX="$(dnr_recorded_host_context)"
+
+	local state health inner host_version mem cpus listeners published p used used_count name endpoint
+	state="$(dnr_yard_state)"
+	if [ "$state" != "running" ]; then
+		if [ "$state" = "absent" ]; then
+			say "yard      $DNR_YARD_NAME: down"
+		else
+			say "yard      $DNR_YARD_NAME: down ($state)"
+		fi
+		say "          $(start_hint) brings it up"
+		return 1
+	fi
+
+	health="$(dnr_host_docker container inspect \
+		--format '{{if .State.Health}}{{.State.Health.Status}}{{else}}running{{end}}' "$DNR_YARD_NAME" 2>/dev/null)" || health="running"
+	say "yard      $DNR_YARD_NAME: up ($health)"
+
+	inner="$(dnr_host_docker exec "$DNR_YARD_NAME" docker version --format '{{.Server.Version}}' 2>/dev/null)" || inner=""
+	host_version="$(dnr_host_docker version --format '{{.Server.Version}}' 2>/dev/null)" || host_version="?"
+	if [ -n "$inner" ]; then
+		say "docker    $inner inside the yard (your own Docker is $host_version, context '$DNR_HOST_CTX')"
+	else
+		say "docker    the daemon inside the yard is not answering yet"
+	fi
+
+	if dnr_context_exists; then
+		endpoint="$(docker context inspect "$DNR_CONTEXT" --format '{{.Endpoints.docker.Host}}' 2>/dev/null)" || endpoint="?"
+		say "context   $DNR_CONTEXT -> $endpoint"
+	else
+		say "context   '$DNR_CONTEXT' is missing: $(start_hint) creates it"
+	fi
+
+	# Everything the learner runs is inside the yard's cgroup, so this one number is all of it.
+	mem="$(dnr_host_docker stats --no-stream --format '{{.MemUsage}} ({{.MemPerc}})' "$DNR_YARD_NAME" 2>/dev/null)" || mem="?"
+	say "memory    $mem"
+	cpus="$(dnr_host_docker container inspect --format '{{.HostConfig.NanoCpus}}' "$DNR_YARD_NAME" 2>/dev/null)" || cpus=""
+	case "$cpus" in
+		'' | *[!0-9]* | 0) say "cpus      no limit" ;;
+		*) say "cpus      capped at $(awk -v n="$cpus" 'BEGIN { printf "%g", n / 1000000000 }')" ;;
+	esac
+
+	# A port is in use when something in the yard listens on it; the container's name comes from
+	# the yard's own `docker ps`.
+	listeners="$(dnr_host_docker exec "$DNR_YARD_NAME" ss -Hltn 2>/dev/null | awk '{ n = split($4, a, ":"); print a[n] }')" || listeners=""
+	published="$(dnr_host_docker exec "$DNR_YARD_NAME" docker ps --format '{{.Names}} {{.Ports}}' 2>/dev/null)" || published=""
+	used=""
+	used_count=0
+	p="$DNR_PORT_BASE"
+	while [ "$p" -le "$DNR_PORT_END" ]; do
+		if printf '%s\n' "$listeners" | grep -qx "$p"; then
+			name="$(printf '%s\n' "$published" | awk -v p="$p" 'index($0, ":" p "->") { print $1; exit }')"
+			used="$used${used:+, }$p${name:+ ($name)}"
+			used_count=$((used_count + 1))
+		fi
+		p=$((p + 1))
+	done
+	if [ "$used_count" -eq 0 ]; then
+		say "ports     $DNR_PORT_BASE-$DNR_PORT_END: all $DNR_PORT_COUNT free"
+	else
+		say "ports     $DNR_PORT_BASE-$DNR_PORT_END: $used_count of $DNR_PORT_COUNT in use: $used"
+	fi
+	return 0
+}
+
+# --- main ----------------------------------------------------------------------------------------
+cmd="${1:-}"
+[ "$#" -gt 0 ] && shift
+case "$cmd" in
+	shell) cmd_shell "$@" ;;
+	ssh) cmd_ssh "$@" ;;
+	status) cmd_status "$@" ;;
+	'' | -h | --help | help) usage ;;
+	*)
+		usage >&2
+		exit 1
+		;;
+esac
