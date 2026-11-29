@@ -92,7 +92,8 @@ One commit per task on `main`. Message: `<task id>: <what>` in the imperative, b
 Before the first commit of a session, `git config user.email` must print a `users.noreply.github.com`
 address (repo-local; the Mac's global identity is his work account and must not appear here). The
 `gh` login on this Mac cannot write to his personal repositories; push over SSH:
-`git push git@github-personal:PUNEETRKRAJPUT/dock-and-roll.git main`, and only when he asks.
+`git push git@github-personal:PUNEETRKRAJPUT/dock-and-roll.git main`. Puneet asked on 2026-11-29 for
+each task to be pushed as soon as it is committed; push `main` only, never force.
 
 ## Style
 TypeScript strict. No default exports except where a framework requires one. Small modules. Comments
